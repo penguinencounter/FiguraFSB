@@ -1,6 +1,7 @@
 package org.figuramc.fsb2.server;
 
 import org.figuramc.fsb2.api.packets.c2s.C2SBeginUploadPacket;
+import org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -29,7 +30,7 @@ public class BuiltInEventHandlers {
         boolean result = true;
         int bytesPerChunk = event.packet.properties.totalSize / event.packet.properties.totalNumberOfChunks;
         if (event.packet.properties.totalSize < 0) result = false;
-        if (bytesPerChunk > 0xffff) result = false;
+        if (bytesPerChunk > TransferChunkPacket.MAX_CHUNK_SIZE) result = false;
 
         // TODO: Check permissions to see if it's too large to upload (Move this event to async?)
 

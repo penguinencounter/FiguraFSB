@@ -3,8 +3,6 @@ package org.figuramc.fsb2.api.transfer;
 import org.figuramc.fsb2.api.except.FSBArgumentException;
 import org.figuramc.fsb2.api.except.FSBInvalidDataException;
 import org.figuramc.fsb2.api.except.FSBStateException;
-import org.figuramc.fsb2.api.packets.transfer.TransferClosePacketR2S;
-import org.figuramc.fsb2.api.packets.transfer.TransferResendPacket;
 import org.figuramc.fsb2.api.utils.Locking;
 import org.figuramc.fsb2.api.utils.Pair;
 import org.jetbrains.annotations.NotNull;
@@ -181,7 +179,7 @@ public final class TransferInbox {
      * @throws FSBInvalidDataException if the CRC failed
      */
     public byte[] joinToByteArray(boolean autoClose) throws FSBStateException, FSBInvalidDataException {
-        try (Locking.Resource igored = Locking.use(lock.writeLock())) {
+        try (Locking.Resource ignored = Locking.use(lock.writeLock())) {
             if (!isWhole()) {
                 if (isComplete())
                     throw new FSBStateException(String.format(
@@ -235,19 +233,6 @@ public final class TransferInbox {
         try (Locking.Resource ignored = Locking.use(lock.writeLock())) {
             return neededChunks.stream().toArray();
         }
-    }
-
-    public @Nullable TransferResendPacket produceResend() {
-        try (Locking.Resource ignored = Locking.use(lock.writeLock())) {
-            if (neededChunks.isEmpty()) return null;
-            return new TransferResendPacket(remoteID.b, neededChunks.stream());
-        }
-    }
-
-    public TransferClosePacketR2S produceClosure() throws FSBStateException {
-        if (state == State.OPEN) throw new FSBStateException("not closed");
-        boolean outcome = state == State.COMPLETE;
-        return new TransferClosePacketR2S(remoteID.b, outcome);
     }
 
     public void maybeReject(String reason) {

@@ -3,7 +3,7 @@ package org.figuramc.fsb2.server;
 import org.figuramc.fsb2.api.PlayerSession;
 import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.c2s.C2SBeginUploadPacket;
-import org.figuramc.fsb2.api.packets.transfer.TransferOpenPacket;
+import org.figuramc.fsb2.api.packets.transfer.TransferBeginPacket;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem.ReturnableEventBus;
@@ -37,10 +37,10 @@ public class FSBServerEvents {
         }
     }
 
-    public static class TransferBegin extends SimplePacketWrapEvent<TransferOpenPacket> {
+    public static class TransferBegin extends SimplePacketWrapEvent<TransferBeginPacket> {
         public final TransferInbox inbox;
 
-        public TransferBegin(TransferOpenPacket packet, PlayerSession player, TransferInbox inbox) {
+        public TransferBegin(TransferBeginPacket packet, PlayerSession player, TransferInbox inbox) {
             super(packet, player);
             this.inbox = inbox;
         }

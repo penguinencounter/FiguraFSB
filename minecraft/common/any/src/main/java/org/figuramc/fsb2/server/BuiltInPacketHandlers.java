@@ -10,7 +10,6 @@ import org.figuramc.fsb2.api.packets.s2c.S2CUploadResponsePacket;
 import org.figuramc.fsb2.api.packets.transfer.*;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
 import org.figuramc.fsb2.api.transfer.TransferOutbox;
-import org.figuramc.fsb2.api.utils.EventResult;
 import org.figuramc.fsb2.server.internals.NetworkingService;
 
 import static org.figuramc.fsb2.server.FSBServerEvents.wrap;
@@ -31,12 +30,11 @@ public class BuiltInPacketHandlers {
             // S2R
             // TODO: Tell client something bad happened if one of these failed and we have enough info for that
             session.onReceive(TransferChunkPacket.REC, this::handleTransferChunkPacket);
-            session.onReceive(TransferClosePacketS2R.REC, this::handleTransferClosePacketS2R);
-            session.onReceive(TransferStandbyPacket.REC, this::handleTransferStandbyPacket);
-            session.onReceive(TransferOpenPacket.REC, this::handleTransferOpenPacket);
+            session.onReceive(TransferAbortPacket.REC, this::handleTransferAbortPacket);
+            session.onReceive(TransferBeginPacket.REC, this::handleTransferBeginPacket);
 
             // R2S
-            session.onReceive(TransferAcceptPacket.REC, this::handleTransferAcceptPacket);
+            session.onReceive(TransferAckPacket.REC, this::handleTransferAckPacket);
 
             // Uploading
             session.onReceive(C2SBeginUploadPacket.REC, this::handleBeginUploadPacket);
@@ -48,7 +46,7 @@ public class BuiltInPacketHandlers {
     private void handleTransferChunkPacket(TransferChunkPacket p, Object c) {
         try {
             PlayerSession remote = session.getRemote(c);
-            TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.transactionID);
+            TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.networkedID);
             if (inbox == null) throw new NullPointerException("No inbox for this session + transaction");
             inbox.receive(p.chunkID, p.data, false);
         } catch (FSBException | RuntimeException e) {
@@ -56,10 +54,10 @@ public class BuiltInPacketHandlers {
         }
     }
 
-    private void handleTransferClosePacketS2R(TransferClosePacketS2R p, Object c) {
+    private void handleTransferAbortPacket(TransferAbortPacket p, Object c) {
         try {
             PlayerSession remote = session.getRemote(c);
-            TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.transactionID);
+            TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.networkedID);
             if (inbox == null) throw new NullPointerException("No inbox for this session + transaction");
             if (inbox.getState() == TransferInbox.State.OPEN)
                 inbox.maybeReject("Client closed the transfer early");
@@ -69,30 +67,16 @@ public class BuiltInPacketHandlers {
         }
     }
 
-    private void handleTransferStandbyPacket(TransferStandbyPacket p, Object c) {
-        // This packet prompts a resend response, if needed.
-        try {
-            PlayerSession remote = session.getRemote(c);
-            TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.transactionID);
-            if (inbox == null) throw new NullPointerException("No inbox for this session + transaction");
-
-            TransferResendPacket packet = inbox.produceResend();
-            if (packet != null) NetworkingService.SERVICE.sendUnchecked(c, packet);
-        } catch (FSBException | RuntimeException e) {
-            failToHandle("transfer standby", e);
-        }
-    }
-
-    private void handleTransferOpenPacket(TransferOpenPacket p, Object c) {
+    private void handleTransferBeginPacket(TransferBeginPacket p, Object c) {
         goAway:
         {
             try {
                 PlayerSession remote = session.getRemote(c);
-                TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.transactionID);
+                TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.networkedID);
                 if (inbox == null) {
                     session.logger.warn(
                             "Failed transfer open attempt (remote {}, {}), nothing to write chunks into",
-                            remote, p.transactionID
+                            remote, p.networkedID
                     );
                     break goAway;
                 }
@@ -102,7 +86,7 @@ public class BuiltInPacketHandlers {
                     FSB.LOGGER.info(
                             "Transfer begin rejected by event handler: {} into {} ({})",
                             remote.blame(),
-                            p.transactionID,
+                            p.networkedID,
                             inbox
                     );
                     inbox.maybeReject("transferBegin event handler rejected open request");
@@ -112,22 +96,22 @@ public class BuiltInPacketHandlers {
                 FSB.LOGGER.info(
                         "Transfer (receive) begins: {} -> {} ({})",
                         remote.blame(),
-                        p.transactionID,
+                        p.networkedID,
                         inbox
                 );
                 // OK!
-                NetworkingService.SERVICE.sendUnchecked(c, new TransferAcceptPacket(p.transactionID));
+                NetworkingService.SERVICE.sendUnchecked(c, new TransferAckPacket(p.networkedID));
                 return;
             } catch (FSBArgumentException e) {
                 session.logger.warn(
                         "Failed transfer open attempt (remote {}, {}), missing remote registration",
-                        c, p.transactionID
+                        c, p.networkedID
                 );
                 // Fall through to reject
             }
         }
         // If we don't have something valid, just echo the same ID back in a rejection.
-        if (!NetworkingService.SERVICE.trySend(c, new TransferClosePacketR2S(p.transactionID, false)))
+        if (!NetworkingService.SERVICE.trySend(c, new TransferCompletePacket(p.networkedID, false, "Rejected (see server log for details)")))
             session.logger.warn(
                     "transfer rejected and the connection object wasn't valid (was {})",
                     c.getClass().getName()
@@ -138,11 +122,11 @@ public class BuiltInPacketHandlers {
         return session.eventBus;
     }
 
-    private void handleTransferAcceptPacket(TransferAcceptPacket p, Object c) {
+    private void handleTransferAckPacket(TransferAckPacket p, Object c) {
         PlayerSession remote;
         try {
             remote = session.getRemote(c);
-            TransferOutbox outbox = session.transfers.getOutbox(remote.sessionID, p.transactionID);
+            TransferOutbox outbox = session.transfers.getOutbox(remote.sessionID, p.networkedID);
             if (outbox == null) throw new NullPointerException("No outbox for this transaction");
             outbox.accepted();
         } catch (FSBStateException | FSBArgumentException e) {

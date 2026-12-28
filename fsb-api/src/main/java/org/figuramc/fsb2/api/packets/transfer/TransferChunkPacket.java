@@ -1,62 +1,61 @@
 package org.figuramc.fsb2.api.packets.transfer;
 
 import org.figuramc.fsb2.api.except.FSBInvalidDataException;
+import org.figuramc.fsb2.api.except.PacketDecodingException;
 import org.figuramc.fsb2.api.packets.IFriendlyByteBuf;
-import org.figuramc.fsb2.api.packets.Packet;
-import org.figuramc.fsb2.api.packets.Packets.PacketRecord;
+import org.figuramc.fsb2.api.packets.Packets;
 import org.figuramc.fsb2.api.utils.Identifier;
 
 import static org.figuramc.fsb2.api.packets.Packets.PacketRecord.rec;
 
-/*
-+--------+-------+----------+==============+
-| txid 4 | CRC 4 | length 2 | data[length] |
-+--------+-------+----------+==============+
- */
-
-/**
- * sender -> receiver.
- * transfer data.
- */
-public final class TransferChunkPacket implements Packet<TransferChunkPacket> {
-    public static final PacketRecord<TransferChunkPacket> REC = rec(
+public final class TransferChunkPacket extends SimpleTransferPacket<TransferChunkPacket> {
+    public static final Packets.PacketRecord<TransferChunkPacket> REC = rec(
             Identifier.fsb("transfer/chunk"),
             TransferChunkPacket::new
     );
+    public static final int MAX_CHUNK_SIZE = 0x10_0000;
 
-    public final int transactionID;
+    public static final String MAX_CHUNK_ERROR_ENC = "Can't encode chunk of length %d (maximum %d bytes per chunk)";
+    public static final String MAX_CHUNK_ERROR_DEC = "Refusing to process transfer chunk with apparently %d length (maximum %d bytes per chunk)";
+
     public final int chunkID;
     public final long chunkCRC;
     public final byte[] data;
 
-    public TransferChunkPacket(int transactionID, int chunkID, long chunkCRC, byte[] data) throws FSBInvalidDataException {
-        this.transactionID = transactionID;
+    public TransferChunkPacket(int networkedID,
+                               int chunkID,
+                               long chunkCRC,
+                               byte[] data) throws FSBInvalidDataException {
+        super(networkedID);
         this.chunkID = chunkID;
         this.chunkCRC = chunkCRC;
         this.data = data;
-        if (data.length > 0xffff)
-            throw new FSBInvalidDataException("Chunked transfers cannot be longer than 0xFFFF bytes per chunk");
+        // Max size is 1 MiB
+        if (data.length > MAX_CHUNK_SIZE)
+            throw new FSBInvalidDataException(String.format(MAX_CHUNK_ERROR_ENC, data.length, MAX_CHUNK_SIZE));
     }
 
     public TransferChunkPacket(IFriendlyByteBuf buf, Object context) {
-        this.transactionID = buf.readInt();
+        super(buf, context);
         this.chunkID = buf.readInt();
         this.chunkCRC = buf.readInt() & 0x00000000ffffffffL;
-        int length = buf.readShort() & 0x0000ffff;
+        int length = buf.readVarInt();
+        if (length > MAX_CHUNK_SIZE)
+            throw new PacketDecodingException(String.format(MAX_CHUNK_ERROR_DEC, length, MAX_CHUNK_SIZE));
         this.data = buf.readNBytes(length);
     }
 
     @Override
     public void write(IFriendlyByteBuf buf) {
-        buf.writeInt(transactionID);
+        super.write(buf);
         buf.writeInt(chunkID);
         buf.writeInt((int) chunkCRC);
-        buf.writeShort((short) data.length);
+        buf.writeVarInt(data.length);
         buf.writeBytes(data);
     }
 
     @Override
-    public PacketRecord<TransferChunkPacket> identify() {
+    public Packets.PacketRecord<TransferChunkPacket> identify() {
         return REC;
     }
 }

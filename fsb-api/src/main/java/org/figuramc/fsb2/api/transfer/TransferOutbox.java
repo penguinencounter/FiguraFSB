@@ -2,14 +2,16 @@ package org.figuramc.fsb2.api.transfer;
 
 import org.figuramc.fsb2.api.except.FSBInvalidDataException;
 import org.figuramc.fsb2.api.except.FSBStateException;
+import org.figuramc.fsb2.api.packets.transfer.TransferBeginPacket;
 import org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket;
-import org.figuramc.fsb2.api.packets.transfer.TransferOpenPacket;
 import org.figuramc.fsb2.api.utils.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 
 import java.util.BitSet;
 import java.util.zip.CRC32;
+
+import static org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket.MAX_CHUNK_SIZE;
 
 /**
  * State data for an outbound transfer.
@@ -92,18 +94,20 @@ public final class TransferOutbox {
 
     /**
      * Create an Outbox.
-     * @param localID local transfer ID
-     * @param data data with intent to send
-     * @param targetSizePerChunk chunk size per packet, max 0xffff, min 0
+     *
+     * @param localID            local transfer ID
+     * @param data               data with intent to send
+     * @param targetSizePerChunk chunk size per packet
      */
     public TransferOutbox(
             int localID,
             byte @NotNull [] data,
-            @Range(from = 0, to = 0xFFFF) int targetSizePerChunk
+            @Range(from = 0, to = MAX_CHUNK_SIZE) int targetSizePerChunk
     ) {
         // (this is a runtime check for the annotated constraint)
         //noinspection ConstantValue
-        if (targetSizePerChunk < 0 || targetSizePerChunk > 0xffff) throw new IllegalArgumentException("Chunks cannot be more than 0xFFFF in length, or negative");
+        if (targetSizePerChunk < 0 || targetSizePerChunk > MAX_CHUNK_SIZE)
+            throw new IllegalArgumentException(String.format("Chunks cannot be more than %d in length, or negative", MAX_CHUNK_SIZE));
         this.localID = localID;
         this.overallCRC = crc32(data);
         this.chunks = splitChunks(data, targetSizePerChunk);
@@ -123,8 +127,8 @@ public final class TransferOutbox {
         return remoteID.b; // (remoteID, remoteTransferID)
     }
 
-    public TransferOpenPacket produceHeader() {
-        return new TransferOpenPacket(getNetworkedID());
+    public TransferBeginPacket produceHeader() {
+        return new TransferBeginPacket(getNetworkedID());
     }
 
     public TransferChunkPacket produceChunk(int index) {

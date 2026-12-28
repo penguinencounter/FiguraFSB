@@ -110,13 +110,11 @@ public final class Packets {
 
     static {
         // chunked transfer machinery (.transfer)
-        register(TransferOpenPacket.REC);
-        register(TransferAcceptPacket.REC);
+        register(TransferBeginPacket.REC);
+        register(TransferAckPacket.REC);
         register(TransferChunkPacket.REC);
-        register(TransferResendPacket.REC);
-        register(TransferStandbyPacket.REC);
-        register(TransferClosePacketR2S.REC);
-        register(TransferClosePacketS2R.REC);
+        register(TransferCompletePacket.REC);
+        register(TransferAbortPacket.REC);
 
         // .s2c
         register(S2CHelloPacket.REC);
