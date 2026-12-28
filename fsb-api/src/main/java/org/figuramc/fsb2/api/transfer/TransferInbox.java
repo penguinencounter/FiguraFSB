@@ -6,6 +6,7 @@ import org.figuramc.fsb2.api.except.FSBStateException;
 import org.figuramc.fsb2.api.packets.transfer.TransferClosePacketR2S;
 import org.figuramc.fsb2.api.packets.transfer.TransferResendPacket;
 import org.figuramc.fsb2.api.utils.Locking;
+import org.figuramc.fsb2.api.utils.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,9 +37,8 @@ public final class TransferInbox {
         return state;
     }
 
-    public final int localTransactionID;
-    public final int remoteTransactionID;
-    public final int remoteID;
+    public final int localID;
+    public Pair<Integer, Integer> remoteID = null;
 
     public final int totalSize;
     public final int totalNumberOfChunks;
@@ -75,16 +75,12 @@ public final class TransferInbox {
      * @param overallCRC          CRC32 checksum for the entire data
      */
     public TransferInbox(
-            int remoteID,
-            int remoteTransactionID,
-            int localTransactionID,
+            int localID,
             int totalSize,
             int totalNumberOfChunks,
             long overallCRC
     ) {
-        this.remoteTransactionID = remoteTransactionID;
-        this.remoteID = remoteID;
-        this.localTransactionID = localTransactionID;
+        this.localID = localID;
         this.totalSize = totalSize;
         this.totalNumberOfChunks = totalNumberOfChunks;
         this.chunks = new byte[totalNumberOfChunks][];
@@ -244,14 +240,14 @@ public final class TransferInbox {
     public @Nullable TransferResendPacket produceResend() {
         try (Locking.Resource ignored = Locking.use(lock.writeLock())) {
             if (neededChunks.isEmpty()) return null;
-            return new TransferResendPacket(remoteTransactionID, neededChunks.stream());
+            return new TransferResendPacket(remoteID.b, neededChunks.stream());
         }
     }
 
     public TransferClosePacketR2S produceClosure() throws FSBStateException {
         if (state == State.OPEN) throw new FSBStateException("not closed");
         boolean outcome = state == State.COMPLETE;
-        return new TransferClosePacketR2S(remoteTransactionID, outcome);
+        return new TransferClosePacketR2S(remoteID.b, outcome);
     }
 
     public void maybeReject(String reason) {

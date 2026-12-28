@@ -89,7 +89,7 @@ public class BuiltInPacketHandlers {
                 PlayerSession remote = session.getRemote(c);
                 session.eventBus.BEFORE_ANY_TRANSFER.dispatch(wrap(p, remote), session);
                 TransferInbox inbox = session.createInboxFor(remote.sessionID, p.transactionID, localID -> new TransferInbox(
-                        remote.sessionID, p.transactionID, localID, p.totalSize, p.numberOfChunks, p.overallCRC
+                        localID, p.totalSize, p.numberOfChunks, p.overallCRC
                 ));
                 if (inbox == null) {
                     session.logger.warn(
@@ -145,6 +145,7 @@ public class BuiltInPacketHandlers {
             if (result == null) throw EventResultException.noResult("BEFORE_UPLOAD_BEGINS", Boolean.class, null, null);
             if (result) {
                 int newTransferId = session.allocateInboundTransfer(remote.sessionID, p.transferId);
+
                 session.uploads.register(newTransferId, p, remote);
             } else {
                 FSB.LOGGER.info("upload cancelled by event handler: {} upload into slot '{}' (remote tx {})", remote.blame(), p.avatarSlot, p.transferId);

@@ -3,6 +3,7 @@ package org.figuramc.fsb2.api.packets.c2s;
 import org.figuramc.fsb2.api.packets.IFriendlyByteBuf;
 import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.Packets;
+import org.figuramc.fsb2.api.transfer.TransferProperties;
 import org.figuramc.fsb2.api.utils.Identifier;
 
 import java.nio.charset.StandardCharsets;
@@ -19,15 +20,18 @@ public final class C2SBeginUploadPacket implements Packet<C2SBeginUploadPacket> 
 
     public final int transferId;
     public final String avatarSlot;
+    public final TransferProperties properties;
 
-    public C2SBeginUploadPacket(int transferId, String avatarSlot) {
+    public C2SBeginUploadPacket(int transferId, String avatarSlot, TransferProperties properties) {
         this.transferId = transferId;
         this.avatarSlot = avatarSlot;
+        this.properties = properties;
     }
 
     public C2SBeginUploadPacket(IFriendlyByteBuf buf, Object context) {
         this.transferId = buf.readInt();
         this.avatarSlot = new String(buf.readByteArray(MAX_SLOT_LENGTH), StandardCharsets.UTF_8);
+        this.properties = buf.readGeneric(TransferProperties::new);
     }
 
     @Override
@@ -37,6 +41,7 @@ public final class C2SBeginUploadPacket implements Packet<C2SBeginUploadPacket> 
                 avatarSlot.substring(0, Math.min(avatarSlot.length(), MAX_SLOT_LENGTH - 1))
                         .getBytes(StandardCharsets.UTF_8)
         );
+        buf.writeGeneric(properties);
     }
 
     @Override

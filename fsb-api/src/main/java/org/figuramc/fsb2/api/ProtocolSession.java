@@ -7,6 +7,7 @@ import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.PacketHandler;
 import org.figuramc.fsb2.api.packets.Packets;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
+import org.figuramc.fsb2.api.transfer.TransferManager;
 import org.figuramc.fsb2.api.transfer.TransferOutbox;
 import org.figuramc.fsb2.api.utils.FSBLogger;
 import org.figuramc.fsb2.api.utils.Identifier;
@@ -67,6 +68,8 @@ public class ProtocolSession {
 
     private final ConcurrentHashMap<Integer, TransferInbox> inboundTransfers = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Integer, TransferOutbox> outboundTransfers = new ConcurrentHashMap<>();
+
+    public final TransferManager transferManager = new TransferManager();
 
     // Fields related to remotes and maintaining them
     private final AtomicInteger nextRemoteId = new AtomicInteger(0);
@@ -320,11 +323,11 @@ public class ProtocolSession {
     }
 
     private void register(TransferOutbox obj) {
-        this.outboundTransfers.put(obj.localTransactionID, obj);
+        this.outboundTransfers.put(obj.localID, obj);
     }
 
     private void register(TransferInbox obj) {
-        this.inboundTransfers.put(obj.localTransactionID, obj);
+        this.inboundTransfers.put(obj.localID, obj);
     }
 
     public <T extends Packet<?>> void onReceive(Packets.PacketRecord<T> record,

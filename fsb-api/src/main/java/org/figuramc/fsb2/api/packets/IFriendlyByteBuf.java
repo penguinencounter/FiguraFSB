@@ -4,6 +4,7 @@ package org.figuramc.fsb2.api.packets;
 import org.figuramc.fsb2.api.utils.Hash;
 
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Platform specific FriendlyByteBuf implementation.
@@ -81,6 +82,11 @@ public interface IFriendlyByteBuf {
         for (int i = 0; i < arr.length; i++) {
             writeByte(arr[i] & 0xFF);
         }
+        return this;
+    }
+
+    default IFriendlyByteBuf writeGeneric(Encodable object) {
+        object.write(this);
         return this;
     }
 
@@ -185,6 +191,10 @@ public interface IFriendlyByteBuf {
         byte[] arr = new byte[len];
         readBytes(arr);
         return arr;
+    }
+
+    default <T> T readGeneric(Function<IFriendlyByteBuf, T> ctor) {
+        return ctor.apply(this);
     }
 
     default Hash readHash() {
