@@ -20,13 +20,13 @@ public class TransferProperties implements Encodable {
     public TransferProperties(IFriendlyByteBuf buffer) {
         totalSize = buffer.readInt();
         totalNumberOfChunks = buffer.readInt();
-        overallCRC = buffer.readLong();
+        overallCRC = buffer.readInt() & 0x00000000ffffffffL;
     }
 
     @Override
     public void write(IFriendlyByteBuf buffer) {
         buffer.writeInt(totalSize);
         buffer.writeInt(totalNumberOfChunks);
-        buffer.writeLong(overallCRC);
+        buffer.writeInt((int) overallCRC);
     }
 }

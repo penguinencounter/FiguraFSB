@@ -1,6 +1,5 @@
 package org.figuramc.fsb2.api.transfer;
 
-import org.figuramc.fsb2.api.ProtocolSession;
 import org.figuramc.fsb2.api.except.FSBInvalidDataException;
 import org.figuramc.fsb2.api.except.FSBStateException;
 import org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket;
@@ -31,6 +30,10 @@ public final class TransferOutbox {
     private State state = State.WAITING_TO_START;
 
     public final int localID;
+    /**
+     * (clientID, remoteTransferID)
+     * null on clients
+     */
     public Pair<Integer, Integer> remoteID = null;
 
     public final int totalSize;
@@ -89,19 +92,19 @@ public final class TransferOutbox {
 
     /**
      * Create an Outbox.
-     * @param session session to create Outbox in (stateful!)
+     * @param localID local transfer ID
      * @param data data with intent to send
      * @param targetSizePerChunk chunk size per packet, max 0xffff, min 0
      */
     public TransferOutbox(
-            @NotNull ProtocolSession session,
+            int localID,
             byte @NotNull [] data,
             @Range(from = 0, to = 0xFFFF) int targetSizePerChunk
     ) {
         // (this is a runtime check for the annotated constraint)
         //noinspection ConstantValue
         if (targetSizePerChunk < 0 || targetSizePerChunk > 0xffff) throw new IllegalArgumentException("Chunks cannot be more than 0xFFFF in length, or negative");
-        this.localID = session.allocateOutboundTransfer();
+        this.localID = localID;
         this.overallCRC = crc32(data);
         this.chunks = splitChunks(data, targetSizePerChunk);
         this.totalNumberOfChunks = chunks.length;
@@ -110,19 +113,25 @@ public final class TransferOutbox {
         this.totalSize = data.length;
         this.wantedChunks = new BitSet();
         this.wantedChunks.set(0, totalNumberOfChunks);
+    }
 
-        ProtocolSession.internal.registerOut.accept(session, this);
+    /**
+     * Basically, whichever ID the client has.
+     */
+    public int getNetworkedID() {
+        if (remoteID == null) return localID;
+        return remoteID.b; // (remoteID, remoteTransferID)
     }
 
     public TransferOpenPacket produceHeader() {
-        return new TransferOpenPacket(this.localID, this.totalSize, this.totalNumberOfChunks, this.overallCRC);
+        return new TransferOpenPacket(getNetworkedID());
     }
 
     public TransferChunkPacket produceChunk(int index) {
         byte[] chunk = this.chunks[index];
         long crc = this.chunkCRC[index];
         try {
-            return new TransferChunkPacket(this.localID, index, crc, chunk);
+            return new TransferChunkPacket(getNetworkedID(), index, crc, chunk);
         } catch (FSBInvalidDataException e) {
             throw new RuntimeException(e); // Should be guarded by constructor exception
         }

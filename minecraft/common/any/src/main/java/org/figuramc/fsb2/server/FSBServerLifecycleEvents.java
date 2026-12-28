@@ -18,5 +18,5 @@ public class FSBServerLifecycleEvents {
         }
     }
 
-    public static final ImmediateEventSystem.EventBus<ServerCreated, Void> ON_SERVER_CREATED = new ImmediateEventSystem.EventBus<>();
+    public static final ImmediateEventSystem.EventBus<ServerCreated, Void> onServerCreated = new ImmediateEventSystem.EventBus<>();
 }

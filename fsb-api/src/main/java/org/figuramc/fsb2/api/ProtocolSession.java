@@ -7,7 +7,6 @@ import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.PacketHandler;
 import org.figuramc.fsb2.api.packets.Packets;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
-import org.figuramc.fsb2.api.transfer.TransferManager;
 import org.figuramc.fsb2.api.transfer.TransferOutbox;
 import org.figuramc.fsb2.api.utils.FSBLogger;
 import org.figuramc.fsb2.api.utils.Identifier;
@@ -29,12 +28,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.BiConsumer;
-import java.util.function.Function;
 
 /**
  * a session! either direction works. you might want to extend this for your client and server implementations.
  */
-public class ProtocolSession {
+public abstract class ProtocolSession {
     /**
      * Weak map relating opaque connection objects (probably your Minecraft's Connection objects, or anything else
      * that can be used to identify which session is correct)
@@ -57,19 +55,6 @@ public class ProtocolSession {
      * </ul>
      */
     public final WeakReference<Object> bindRef;
-
-    private final AtomicInteger nextOutboundTransferId = new AtomicInteger(0);
-    private final AtomicInteger nextInboundTransferId = new AtomicInteger(0);
-    /**
-     * map: {@code remoteID -> { theirs -> ours }}
-     */
-    private final ConcurrentHashMap<Integer, ConcurrentHashMap<Integer, Integer>> inboundTransferMap
-            = new ConcurrentHashMap<>();
-
-    private final ConcurrentHashMap<Integer, TransferInbox> inboundTransfers = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Integer, TransferOutbox> outboundTransfers = new ConcurrentHashMap<>();
-
-    public final TransferManager transferManager = new TransferManager();
 
     // Fields related to remotes and maintaining them
     private final AtomicInteger nextRemoteId = new AtomicInteger(0);
@@ -185,57 +170,6 @@ public class ProtocolSession {
         }
     }
 
-    /**
-     * Get a new transfer ID. This ID is unique to the session's outbound transfers.
-     * This can never fail.
-     */
-    public int allocateOutboundTransfer() {
-        return nextOutboundTransferId.incrementAndGet();
-    }
-
-    /**
-     * Get a new transfer ID unique to the session's inbound transfers.
-     * Only one transfer ID can be assigned per client + remote ID combination.
-     *
-     * @param remoteID         unique ID for the sending end of this transfer; set to 0 to represent the server
-     *                         when on the logical client
-     * @param remoteTransferId the transfer ID provided by the sending side.
-     * @return a unique inbound transfer ID to represent this transfer
-     * @throws FSBArgumentException if the client + remote ID combination is already allocated
-     */
-    public int allocateInboundTransfer(int remoteID, int remoteTransferId) throws FSBArgumentException {
-        if (isClient && remoteID != 0)
-            throw new FSBArgumentException("Client side should only ever have zero as its remote id");
-
-        ConcurrentHashMap<Integer, Integer> clientMap = inboundTransferMap.computeIfAbsent(
-                remoteID,
-                ConcurrentHashMap::new
-        );
-        int nextId = nextInboundTransferId.incrementAndGet();
-        if (clientMap.putIfAbsent(remoteTransferId, nextId) != null)
-            throw new FSBArgumentException(String.format(
-                    "Already allocated inbound transfer {remote=%d, remoteTx=%d}",
-                    remoteID,
-                    remoteTransferId
-            ));
-        return nextId;
-    }
-
-    /**
-     * Get the existing transfer ID (registered with {@link #allocateInboundTransfer}) for
-     * a client + remote transfer ID combination.
-     *
-     * @param clientId         unique ID for the sending end of this transfer; set to 0 to represent the client
-     *                         when on the logical client
-     * @param remoteTransferId transfer ID provided by the sending side
-     * @return the allocated local ID for this inbound transfer, or {@code null} if none found
-     */
-    public @Nullable Integer lookupInboundTransfer(int clientId, int remoteTransferId) {
-        ConcurrentHashMap<Integer, Integer> clientMap = inboundTransferMap.get(clientId);
-        if (clientMap == null) return null;
-        return clientMap.get(remoteTransferId);
-    }
-
     public @Nullable PlayerSession getRemoteById(int id) {
         try (Locking.Resource ignored = Locking.use(remoteLock.readLock())) {
             return remotes.get(id);
@@ -276,59 +210,11 @@ public class ProtocolSession {
     /**
      * Session is deleted, manually or automatically.
      */
-    private void cleanUpSession(PlayerSession session) {
-        ConcurrentHashMap<Integer, Integer> toDispose = inboundTransferMap.remove(session.sessionID);
-        if (toDispose == null || toDispose.isEmpty()) return;
-        synchronized (inboundTransfers) {
-            for (Integer ours : toDispose.values()) {
-                TransferInbox box = inboundTransfers.remove(ours);
-                box.maybeReject("session destroyed");
-            }
-        }
+    protected void cleanUpSession(PlayerSession session) {
     }
 
-    public @Nullable TransferInbox existingInboxFor(int clientID, int transactionID) {
-        Integer key = lookupInboundTransfer(clientID, transactionID);
-        if (key == null) return null;
-        return inboundTransfers.get(key);
-    }
-
-    /**
-     * @throws FSBArgumentException if the client & transaction IDs don't map to anything right now
-     * @throws FSBStateException    if there's already an inbox for this pair of IDs
-     */
-    public TransferInbox createInboxFor(
-            int clientID,
-            int transactionID,
-            Function<Integer, TransferInbox> ctor
-    ) throws FSBArgumentException, FSBStateException {
-        Integer key = lookupInboundTransfer(clientID, transactionID);
-        if (key == null) throw new FSBArgumentException(
-                "Client + txid combo has not been ack'd yet (unsolicited transfer / eager out of order packet?)"
-        );
-        TransferInbox created, swapped;
-        synchronized (inboundTransfers) {
-            if (inboundTransfers.containsKey(key)) throw new FSBStateException("Client + txid already created");
-            created = ctor.apply(key);
-            swapped = inboundTransfers.putIfAbsent(key, created);
-        }
-        if (swapped != null) throw new RuntimeException(
-                "Encountered race condition with inboundTransfers table (REPORT THIS AS A BUG)"
-        );
-        return created;
-    }
-
-    public @Nullable TransferOutbox outboxFor(int transactionID) {
-        return outboundTransfers.get(transactionID);
-    }
-
-    private void register(TransferOutbox obj) {
-        this.outboundTransfers.put(obj.localID, obj);
-    }
-
-    private void register(TransferInbox obj) {
-        this.inboundTransfers.put(obj.localID, obj);
-    }
+    public abstract @Nullable TransferOutbox getOutbox(PlayerSession session, int networkTxID);
+    public abstract @Nullable TransferInbox getInbox(PlayerSession session, int networkTxID);
 
     public <T extends Packet<?>> void onReceive(Packets.PacketRecord<T> record,
                                                 PacketHandler<T> handler) throws FSBStateException {
@@ -362,7 +248,6 @@ public class ProtocolSession {
      * All the implementation details that are not part of the public API but need access beyond the current package
      */
     public static class internal {
-        public static final BiConsumer<ProtocolSession, TransferOutbox> registerOut = ProtocolSession::register;
         public static final BiConsumer<ProtocolSession, Identifier> unknownPacket = ProtocolSession::unknownPacket;
     }
 }

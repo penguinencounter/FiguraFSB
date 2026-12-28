@@ -4,6 +4,7 @@ import org.figuramc.fsb2.api.PlayerSession;
 import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.c2s.C2SBeginUploadPacket;
 import org.figuramc.fsb2.api.packets.transfer.TransferOpenPacket;
+import org.figuramc.fsb2.api.transfer.TransferInbox;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem.ReturnableEventBus;
 
@@ -36,7 +37,16 @@ public class FSBServerEvents {
         }
     }
 
-    public ReturnableEventBus<SimplePacketWrapEvent<TransferOpenPacket>, ServerSession, Boolean> BEFORE_ANY_TRANSFER = new ReturnableEventBus<>();
-    public ReturnableEventBus<SimplePacketWrapEvent<TransferOpenPacket>, ServerSession, Boolean> BEFORE_UPLOAD_TRANSFER = new ReturnableEventBus<>();
-    public ReturnableEventBus<SimplePacketWrapEvent<C2SBeginUploadPacket>, ServerSession, Boolean> BEFORE_UPLOAD_BEGINS = new ReturnableEventBus<>();
+    public static class TransferBegin extends SimplePacketWrapEvent<TransferOpenPacket> {
+        public final TransferInbox inbox;
+
+        public TransferBegin(TransferOpenPacket packet, PlayerSession player, TransferInbox inbox) {
+            super(packet, player);
+            this.inbox = inbox;
+        }
+    }
+
+    public ReturnableEventBus<TransferBegin, ServerSession, Boolean> transferBegin = new ReturnableEventBus<>();
+
+    public ReturnableEventBus<SimplePacketWrapEvent<C2SBeginUploadPacket>, ServerSession, Boolean> uploadBefore = new ReturnableEventBus<>();
 }

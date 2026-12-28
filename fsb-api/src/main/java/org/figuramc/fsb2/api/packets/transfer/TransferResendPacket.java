@@ -1,6 +1,8 @@
 package org.figuramc.fsb2.api.packets.transfer;
 
+import org.figuramc.fsb2.api.PlayerSession;
 import org.figuramc.fsb2.api.ProtocolSession;
+import org.figuramc.fsb2.api.except.FSBArgumentException;
 import org.figuramc.fsb2.api.packets.IFriendlyByteBuf;
 import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.Packets.PacketRecord;
@@ -52,6 +54,7 @@ public final class TransferResendPacket implements Packet<TransferResendPacket> 
      * SENDER SIDE
      */
     public TransferResendPacket(IFriendlyByteBuf buf, Object context) {
+        // context is a Connection object, so we can use it to derive a remote ID on servers
         this.transactionID = buf.readInt();
         ArrayList<Integer> req = new ArrayList<>();
         int n = buf.readInt();
@@ -61,7 +64,16 @@ public final class TransferResendPacket implements Packet<TransferResendPacket> 
             this.neededChunks = null;
             return;
         }
-        TransferOutbox target = currentSession.outboxFor(transactionID);
+
+        PlayerSession connection;
+        try {
+            connection = currentSession.getRemote(context);
+        } catch (FSBArgumentException e) {
+            this.neededChunks = null;
+            return;
+        }
+
+        TransferOutbox target = currentSession.getOutbox(connection, transactionID);
         if (target == null || n > target.totalNumberOfChunks) {
             this.neededChunks = null;
             return;
