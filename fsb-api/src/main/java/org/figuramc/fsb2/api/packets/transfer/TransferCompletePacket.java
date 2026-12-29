@@ -18,7 +18,6 @@ public final class TransferCompletePacket extends SimpleTransferPacket<TransferC
     public final boolean isSuccess;
     public final @NotNull String reason;
 
-    // TODO
     public TransferCompletePacket(int networkedID, boolean isSuccess, @NotNull String reason) {
         super(networkedID);
         this.isSuccess = isSuccess;
@@ -36,7 +35,7 @@ public final class TransferCompletePacket extends SimpleTransferPacket<TransferC
         super.write(buf);
         buf.writeByte(isSuccess ? 1 : 0);
         byte[] bytes = reason.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > 0x10000) bytes = "(reason too long!)".getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > 0x10000) bytes = "(message text too long, sorry!)".getBytes(StandardCharsets.UTF_8);
         buf.writeByteArray(bytes);
     }
 

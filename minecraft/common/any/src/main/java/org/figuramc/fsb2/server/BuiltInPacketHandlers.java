@@ -32,13 +32,13 @@ public class BuiltInPacketHandlers {
     void setup() {
         try {
             // S2R
-            // TODO: Tell client something bad happened if one of these failed and we have enough info for that
             session.onReceive(TransferChunkPacket.REC, this::handleTransferChunkPacket);
             session.onReceive(TransferAbortPacket.REC, this::handleTransferAbortPacket);
             session.onReceive(TransferBeginPacket.REC, this::handleTransferBeginPacket);
 
             // R2S
             session.onReceive(TransferAckPacket.REC, this::handleTransferAckPacket);
+            session.onReceive(TransferCompletePacket.REC, this::handleTransferCompletePacket);
 
             // Uploading
             session.onReceive(C2SBeginUploadPacket.REC, this::handleBeginUploadPacket);
@@ -223,5 +223,9 @@ public class BuiltInPacketHandlers {
             );
             failToHandle("begin upload request (stage 2)", e);
         }
+    }
+
+    private void handleTransferCompletePacket(TransferCompletePacket packet, Object c) {
+        // TODO
     }
 }

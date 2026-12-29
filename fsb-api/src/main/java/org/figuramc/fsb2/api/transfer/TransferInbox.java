@@ -4,7 +4,6 @@ import org.figuramc.fsb2.api.except.FSBArgumentException;
 import org.figuramc.fsb2.api.except.FSBInvalidDataException;
 import org.figuramc.fsb2.api.except.FSBStateException;
 import org.figuramc.fsb2.api.utils.Locking;
-import org.figuramc.fsb2.api.utils.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,7 +36,6 @@ public class TransferInbox {
     }
 
     public final int localID;
-    public Pair<Integer, Integer> remoteID = null;
     public @Nullable TransferInboxCallbacks callbacks = null;
 
     public final int totalSize;
