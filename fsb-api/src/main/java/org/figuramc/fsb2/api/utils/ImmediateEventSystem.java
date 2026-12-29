@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-public class ImmediateEventSystem {
+public final class ImmediateEventSystem {
     public static class Event {
         private boolean stopped = false;
 

@@ -38,6 +38,7 @@ public class TransferInbox {
 
     public final int localID;
     public Pair<Integer, Integer> remoteID = null;
+    public @Nullable TransferInboxCallbacks callbacks = null;
 
     public final int totalSize;
     public final int totalNumberOfChunks;
@@ -125,6 +126,7 @@ public class TransferInbox {
                 actualTotalSize.addAndGet(data.length);
             }
         }
+        if (callbacks != null) callbacks.onChunk(this, chunkId);
     }
 
     /**
@@ -174,12 +176,11 @@ public class TransferInbox {
     /**
      * Join all the chunks into a single byte array. Transfer must be complete at this point.
      *
-     * @param autoClose close the transfer automatically if everything works
      * @return the joined data
      * @throws FSBStateException       if not all chunks received, or data is the wrong length
      * @throws FSBInvalidDataException if the CRC failed
      */
-    public byte[] joinToByteArray(boolean autoClose) throws FSBStateException, FSBInvalidDataException {
+    public byte[] joinToByteArray() throws FSBStateException, FSBInvalidDataException {
         try (Locking.Resource ignored = Locking.use(lock.writeLock())) {
             if (!isWhole()) {
                 if (isComplete())
@@ -222,7 +223,6 @@ public class TransferInbox {
                         crcSum
                 ));
 
-            if (autoClose) maybeComplete("Completed successfully");
             return result;
         }
     }
@@ -239,6 +239,7 @@ public class TransferInbox {
     public boolean maybeReject(String reason) {
         if (state.compareAndSet(State.OPEN, State.FAILURE)) {
             this.reason = reason;
+            if (callbacks != null) callbacks.onReject(this, reason);
             return true;
         }
         return false;
@@ -247,6 +248,7 @@ public class TransferInbox {
     public boolean maybeComplete(String reason) {
         if (state.compareAndSet(State.OPEN, State.COMPLETE)) {
             this.reason = reason;
+            if (callbacks != null) callbacks.onComplete(this);
             return true;
         }
         return false;

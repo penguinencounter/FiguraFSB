@@ -158,12 +158,21 @@ public class BuiltInPacketHandlers {
         PlayerSession remote;
         try {
             remote = session.getRemote(c);
-        } catch (FSBArgumentException e) {
-            failToHandle("begin upload request", e);
-            return;
+            events().uploadBefore.dispatch(wrap(p, remote), session)
+                    .whenComplete((ok, ex) -> {
+                        if (ex != null) {
+                            failToHandle("begin upload request", ex);
+                        } else handleBeginUploadPacket_2(ok, p, c, remote);
+                    });
+
+        } catch (RuntimeException | FSBArgumentException e) {
+            failToHandle("begin upload request (dispatch)", e);
         }
+    }
+
+    // what if suspend functions were real
+    private void handleBeginUploadPacket_2(Boolean result, C2SBeginUploadPacket p, Object c, PlayerSession remote) {
         try {
-            Boolean result = events().uploadBefore.dispatch(wrap(p, remote), session);
             if (result == null) throw EventResultException.noResult("uploadBefore", Boolean.class, null, null);
             if (!result) {
                 FSB.LOGGER.info(
@@ -182,7 +191,7 @@ public class BuiltInPacketHandlers {
                     new S2CUploadResponsePacket(S2CUploadResponsePacket.Status.CONTINUE, "ok")
             );
         } catch (FSBStateException | RuntimeException e) {
-            failToHandle("begin upload request", e);
+            failToHandle("begin upload request (stage 2)", e);
         }
     }
 }

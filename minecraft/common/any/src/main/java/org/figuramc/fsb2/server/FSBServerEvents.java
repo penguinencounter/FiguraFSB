@@ -5,6 +5,7 @@ import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.c2s.C2SBeginUploadPacket;
 import org.figuramc.fsb2.api.packets.transfer.TransferBeginPacket;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
+import org.figuramc.fsb2.api.utils.AsyncEventSystem.AsyncReturnableEventBus;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem.ReturnableEventBus;
 
@@ -12,8 +13,7 @@ import java.util.function.Consumer;
 
 public class FSBServerEvents {
     /**
-     * This field exists <b>purely as a helper for addon developers.</b> By default, events run on the network thread.
-     * Before blocking on the main thread, make sure you are not on the main thread already.
+     * Event handlers, use this if you need the main thread for some reason.
      */
     public final Consumer<Runnable> runOnMainThread;
 
@@ -48,5 +48,7 @@ public class FSBServerEvents {
 
     public ReturnableEventBus<TransferBegin, ServerSession, Boolean> transferBegin = new ReturnableEventBus<>();
 
-    public ReturnableEventBus<SimplePacketWrapEvent<C2SBeginUploadPacket>, ServerSession, Boolean> uploadBefore = new ReturnableEventBus<>();
+    public AsyncReturnableEventBus<SimplePacketWrapEvent<C2SBeginUploadPacket>, ServerSession, Boolean> uploadBefore = new AsyncReturnableEventBus<>();
+
+//    public DeferredReturnableEventBus<Event, ServerSession, Boolean> uploadCheck = new DeferredReturnableEventBus<>();
 }

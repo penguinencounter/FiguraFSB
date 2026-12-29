@@ -13,6 +13,7 @@ public class ServerScheduler {
          */
         boolean act();
     }
+
     private final ConcurrentLinkedQueue<Ticker> targets = new ConcurrentLinkedQueue<>();
 
     public ServerScheduler() {
@@ -79,6 +80,7 @@ public class ServerScheduler {
 
     public static class IntervalTicker extends CountDownTicker {
         protected final int durationBetween;
+
         /**
          * Run an action after a specified number of ticks.
          */
@@ -118,6 +120,42 @@ public class ServerScheduler {
                 action.run();
                 return false;
             } else return true;
+        }
+    }
+
+    /**
+     * Run an action after at least the specified duration in seconds.
+     */
+    public static class Watchdog implements Ticker {
+        protected final Runnable onTimeout;
+        protected long scheduledCompletion;
+        protected boolean cancelled = false;
+
+        /**
+         * Run an action after at least the specified duration in seconds.
+         */
+        public Watchdog(Runnable onTimeout, double initialDuration) {
+            this.onTimeout = onTimeout;
+            scheduledCompletion = System.nanoTime() + (long) (initialDuration * 1e9);
+        }
+
+        public void kick(double newDuration) {
+            long newCompletion = System.nanoTime() + (long) (newDuration * 1e9);
+            scheduledCompletion = Math.max(scheduledCompletion, newCompletion);
+        }
+
+        public void cancel() {
+            cancelled = true;
+        }
+
+        @Override
+        public boolean act() {
+            if (cancelled) return false;
+            if (System.nanoTime() > scheduledCompletion) {
+                onTimeout.run();
+                return false;
+            }
+            return true;
         }
     }
 }
