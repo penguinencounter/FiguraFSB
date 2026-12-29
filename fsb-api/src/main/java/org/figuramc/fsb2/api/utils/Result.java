@@ -18,7 +18,8 @@ public final class Result<Ok, Err> {
         }
 
         public static UnwrapException expectOk(Object what) {
-            if (what instanceof RuntimeException) return new UnwrapException("got an Err variant", (RuntimeException) what);
+            if (what instanceof RuntimeException)
+                return new UnwrapException("got an Err variant", (RuntimeException) what);
             return new UnwrapException(what, "got an Err variant: " + what);
         }
 
@@ -102,7 +103,8 @@ public final class Result<Ok, Err> {
         return err(fn.apply(err));
     }
 
-    public <NewOk, NewErr> Result<NewOk, NewErr> mapOrElse(Function<Ok, NewOk> handleOk, Function<Err, NewErr> handleErr) {
+    public <NewOk, NewErr> Result<NewOk, NewErr> mapOrElse(Function<Ok, NewOk> handleOk,
+                                                           Function<Err, NewErr> handleErr) {
         if (isOk) return ok(handleOk.apply(ok));
         return err(handleErr.apply(err));
     }

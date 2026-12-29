@@ -15,7 +15,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 public interface VersionedNetworking extends FSBNetworkingService<ServerGamePacketListenerImpl> {
-    default void sendVia(@NotNull Consumer<? super ClientboundCustomPayloadPacket> consumer, @NotNull Packet<?> packet) {
+    default void sendVia(@NotNull Consumer<? super ClientboundCustomPayloadPacket> consumer,
+                         @NotNull Packet<?> packet) {
         ServerPacketImpl.Buf bufW = new ServerPacketImpl.Buf(new FriendlyByteBuf(Unpooled.buffer()));
         bufW.writeByteArray(packet.identify().netID);
         packet.write(bufW);
@@ -29,7 +30,8 @@ public interface VersionedNetworking extends FSBNetworkingService<ServerGamePack
 
     @Override
     default void sendToPlayer(Object minecraftServer, @NotNull UUID player, @NotNull Packet<?> packet) {
-        if (!(minecraftServer instanceof MinecraftServer srv)) throw new IllegalArgumentException("minecraftServer is not a MinecraftServer");
+        if (!(minecraftServer instanceof MinecraftServer srv))
+            throw new IllegalArgumentException("minecraftServer is not a MinecraftServer");
         srv.execute(() -> {
             ServerPlayer actualPlayer = srv.getPlayerList().getPlayer(player);
             if (actualPlayer == null) {
@@ -42,7 +44,8 @@ public interface VersionedNetworking extends FSBNetworkingService<ServerGamePack
 
     @Override
     default void broadcast(Object minecraftServer, @NotNull Packet<?> packet) {
-        if (!(minecraftServer instanceof MinecraftServer srv)) throw new IllegalArgumentException("minecraftServer is not a MinecraftServer");
+        if (!(minecraftServer instanceof MinecraftServer srv))
+            throw new IllegalArgumentException("minecraftServer is not a MinecraftServer");
         srv.execute(() -> sendVia(srv.getPlayerList()::broadcastAll, packet));
     }
 

@@ -22,12 +22,15 @@ public final class NoOpPacket implements Packet<NoOpPacket> {
      */
     public static final NoOpPacket INSTANCE = new NoOpPacket();
 
-    private NoOpPacket() {}
+    private NoOpPacket() {
+    }
 
-    public NoOpPacket(IFriendlyByteBuf buf, Object context) {}
+    public NoOpPacket(IFriendlyByteBuf buf, Object context) {
+    }
 
     @Override
-    public void write(IFriendlyByteBuf buf) {}
+    public void write(IFriendlyByteBuf buf) {
+    }
 
     @Override
     public Packets.PacketRecord<NoOpPacket> identify() {

@@ -13,6 +13,7 @@ public interface FSBNetworkingService<C> {
     /**
      * Send a packet to all players on the server, including those who haven't indicated
      * their compatibility with FSB.
+     *
      * @param minecraftServer Minecraft Server object
      */
     void broadcast(Object minecraftServer, @NotNull Packet<?> packet);
@@ -27,7 +28,7 @@ public interface FSBNetworkingService<C> {
      * </ul>
      *
      * @param connection it's gotta be {@link C} but also we do an unchecked cast
-     * @param packet packet to send
+     * @param packet     packet to send
      */
     @SuppressWarnings("unchecked")
     default void sendUnchecked(@NotNull Object connection, @NotNull Packet<?> packet) {

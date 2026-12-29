@@ -82,5 +82,8 @@ public class ServerPacketImpl {
         }
     }
 
-    public static final ResourceLocation PACKET_ID = new ResourceLocation(FSBConstants.MOD_NAMESPACE, FSBConstants.FSB_PACKET_PATH);
+    public static final ResourceLocation PACKET_ID = new ResourceLocation(
+            FSBConstants.MOD_NAMESPACE,
+            FSBConstants.FSB_PACKET_PATH
+    );
 }

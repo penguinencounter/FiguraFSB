@@ -1,7 +1,6 @@
 package org.figuramc.fsb2.api.packets.s2c;
 
 import org.figuramc.fsb2.api.packets.IFriendlyByteBuf;
-import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.Packets;
 import org.figuramc.fsb2.api.packets.transfer.SimpleTransferPacket;
 import org.figuramc.fsb2.api.utils.Identifier;
@@ -33,8 +32,10 @@ public final class S2CUploadResponsePacket extends SimpleTransferPacket<S2CUploa
 
     public static final HashMap<Byte, Status> statusDecode;
 
-    @NotNull public final Status status;
-    @NotNull public final String message;
+    @NotNull
+    public final Status status;
+    @NotNull
+    public final String message;
 
     public S2CUploadResponsePacket(int networkedID, @NotNull Status status, @NotNull String message) {
         super(networkedID);

@@ -13,7 +13,11 @@ import org.figuramc.fsb2.server.versioned.VersionedNetworking;
 import org.figuramc.fsb2.services.FSBInitializerService;
 
 public class FabricNetworkingImpl implements FSBInitializerService, VersionedNetworking {
-    private static void fsbDispatcher(MinecraftServer server, ServerPlayer player, ServerGamePacketListenerImpl handler, FriendlyByteBuf buf, PacketSender responseSender) {
+    private static void fsbDispatcher(MinecraftServer server,
+                                      ServerPlayer player,
+                                      ServerGamePacketListenerImpl handler,
+                                      FriendlyByteBuf buf,
+                                      PacketSender responseSender) {
         ServerPacketImpl.Buf bufW = new ServerPacketImpl.Buf(buf);
         Packet<?> decode = Packets.decode(bufW, handler);
         Packets.dispatchPacket(decode, handler);

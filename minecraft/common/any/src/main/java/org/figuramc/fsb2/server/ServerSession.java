@@ -26,12 +26,17 @@ public class ServerSession extends ProtocolSession {
 
     private void prepareServerSessionLogic() {
         // Occasionally broadcast hellos
-        scheduler.enqueue(new ServerScheduler.IntervalTicker(() -> {
-            Object server = bindRef.get();
-            if (server == null) return; // server is dead anyway
-            // TODO: Actually store and load configuration
-            NetworkingService.SERVICE.broadcast(server, new S2CHelloPacket(ServerIdentification.defaultValues()));
-        }, 100));
+        scheduler.enqueue(new ServerScheduler.IntervalTicker(
+                () -> {
+                    Object server = bindRef.get();
+                    if (server == null) return; // server is dead anyway
+                    // TODO: Actually store and load configuration
+                    NetworkingService.SERVICE.broadcast(
+                            server,
+                            new S2CHelloPacket(ServerIdentification.defaultValues())
+                    );
+                }, 100
+        ));
     }
 
     @Override

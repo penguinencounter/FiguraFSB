@@ -214,6 +214,7 @@ public abstract class ProtocolSession {
     }
 
     public abstract @Nullable TransferOutbox getOutbox(PlayerSession session, int networkTxID);
+
     public abstract @Nullable TransferInbox getInbox(PlayerSession session, int networkTxID);
 
     public <T extends Packet<?>> void onReceive(Packets.PacketRecord<T> record,

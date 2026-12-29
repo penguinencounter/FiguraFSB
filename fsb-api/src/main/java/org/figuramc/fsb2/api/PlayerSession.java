@@ -47,7 +47,9 @@ public class PlayerSession {
         return String.format("PlayerSession{info=%s, sessionID=%d}", info, sessionID);
     }
 
-    public String blame() { return info.blame(); }
+    public String blame() {
+        return info.blame();
+    }
 
     public boolean stillExists() {
         return stillExists;

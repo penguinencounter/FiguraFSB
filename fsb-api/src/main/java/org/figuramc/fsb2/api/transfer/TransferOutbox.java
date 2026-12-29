@@ -152,8 +152,7 @@ public class TransferOutbox {
         if (state == State.IDLE_ACK) {
             state = State.SENDING;
             if (callbacks != null) callbacks.onAcknowledge(this);
-        }
-        else throw new FSBStateException("Not in a state to do that");
+        } else throw new FSBStateException("Not in a state to do that");
     }
 
     public synchronized void reject(String reason) {

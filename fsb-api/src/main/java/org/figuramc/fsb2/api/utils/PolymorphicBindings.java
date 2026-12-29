@@ -5,14 +5,15 @@ import java.lang.invoke.*;
 public final class PolymorphicBindings {
     /**
      * generate a lambda (FunctionalInterface) from a method we can't name.
-     * @param lookup notice: must be privileged lookup
-     * @param funcInterface functional interface target type
+     *
+     * @param lookup               notice: must be privileged lookup
+     * @param funcInterface        functional interface target type
      * @param funcInterfaceSamName name of single abstract method in functional interface
-     * @param receiver receiver object
-     * @param samType {@link MethodType} of the single abstract method
-     * @param rawHandle handle for method to redirect to
+     * @param receiver             receiver object
+     * @param samType              {@link MethodType} of the single abstract method
+     * @param rawHandle            handle for method to redirect to
+     * @param <T>                  type of {@code funcInterface}
      * @return brand new {@link T}
-     * @param <T> type of {@code funcInterface}
      * @throws LambdaConversionException if something breaks
      */
     public static <T> T produceLambda(

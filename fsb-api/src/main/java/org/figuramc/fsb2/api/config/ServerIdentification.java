@@ -68,7 +68,8 @@ public class ServerIdentification implements Encodable {
      */
     public boolean allowMixingAvatars;
 
-    public ServerIdentification() {}
+    public ServerIdentification() {
+    }
 
     public static ServerIdentification defaultValues() {
         ServerIdentification id = new ServerIdentification();
