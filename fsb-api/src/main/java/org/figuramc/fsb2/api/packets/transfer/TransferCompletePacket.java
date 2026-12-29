@@ -28,7 +28,7 @@ public final class TransferCompletePacket extends SimpleTransferPacket<TransferC
     public TransferCompletePacket(IFriendlyByteBuf buf, Object context) {
         super(buf, context);
         isSuccess = buf.readByte() > 0;
-        reason = new String(buf.readByteArray(4096), StandardCharsets.UTF_8);
+        reason = new String(buf.readByteArray(0x10000), StandardCharsets.UTF_8);
     }
 
     @Override
@@ -36,7 +36,7 @@ public final class TransferCompletePacket extends SimpleTransferPacket<TransferC
         super.write(buf);
         buf.writeByte(isSuccess ? 1 : 0);
         byte[] bytes = reason.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > 4096) bytes = "(reason too long!)".getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > 0x10000) bytes = "(reason too long!)".getBytes(StandardCharsets.UTF_8);
         buf.writeByteArray(bytes);
     }
 

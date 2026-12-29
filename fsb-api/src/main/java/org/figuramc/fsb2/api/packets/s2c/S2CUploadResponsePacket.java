@@ -3,6 +3,7 @@ package org.figuramc.fsb2.api.packets.s2c;
 import org.figuramc.fsb2.api.packets.IFriendlyByteBuf;
 import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.Packets;
+import org.figuramc.fsb2.api.packets.transfer.SimpleTransferPacket;
 import org.figuramc.fsb2.api.utils.Identifier;
 import org.jetbrains.annotations.NotNull;
 
@@ -11,7 +12,7 @@ import java.util.HashMap;
 
 import static org.figuramc.fsb2.api.packets.Packets.PacketRecord.rec;
 
-public final class S2CUploadResponsePacket implements Packet<S2CUploadResponsePacket> {
+public final class S2CUploadResponsePacket extends SimpleTransferPacket<S2CUploadResponsePacket> {
     public static final Packets.PacketRecord<S2CUploadResponsePacket> REC = rec(
             Identifier.fsb("s2c/upload_response"),
             S2CUploadResponsePacket::new
@@ -35,20 +36,25 @@ public final class S2CUploadResponsePacket implements Packet<S2CUploadResponsePa
     @NotNull public final Status status;
     @NotNull public final String message;
 
-    public S2CUploadResponsePacket(@NotNull Status status, @NotNull String message) {
+    public S2CUploadResponsePacket(int networkedID, @NotNull Status status, @NotNull String message) {
+        super(networkedID);
         this.status = status;
         this.message = message;
     }
 
     public S2CUploadResponsePacket(IFriendlyByteBuf buf, Object context) {
+        super(buf, context);
         this.status = statusDecode.get(buf.readByte());
-        this.message = new String(buf.readByteArray(256), StandardCharsets.UTF_8);
+        this.message = new String(buf.readByteArray(0x10000), StandardCharsets.UTF_8);
     }
 
     @Override
     public void write(IFriendlyByteBuf buf) {
+        super.write(buf);
         buf.writeByte(status.ident);
-        buf.writeByteArray(message.getBytes(StandardCharsets.UTF_8));
+        byte[] bytes = message.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > 0x10000) bytes = "(message text too long, sorry!)".getBytes(StandardCharsets.UTF_8);
+        buf.writeByteArray(bytes);
     }
 
     @Override

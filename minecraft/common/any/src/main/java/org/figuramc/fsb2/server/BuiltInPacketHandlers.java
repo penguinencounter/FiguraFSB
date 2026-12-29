@@ -10,15 +10,19 @@ import org.figuramc.fsb2.api.packets.s2c.S2CUploadResponsePacket;
 import org.figuramc.fsb2.api.packets.transfer.*;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
 import org.figuramc.fsb2.api.transfer.TransferOutbox;
-import org.figuramc.fsb2.server.internals.NetworkingService;
 
 import static org.figuramc.fsb2.server.FSBServerEvents.wrap;
+import static org.figuramc.fsb2.server.internals.NetworkingService.SERVICE;
 
 public class BuiltInPacketHandlers {
     private final ServerSession session;
 
     BuiltInPacketHandlers(ServerSession session) {
         this.session = session;
+    }
+
+    public static String formatError(Throwable e) {
+        return "Error! " + e.getClass().getSimpleName() + " : " + e.getMessage() + "\n(See server log for details)";
     }
 
     private void failToHandle(String description, Throwable e) {
@@ -56,7 +60,7 @@ public class BuiltInPacketHandlers {
                 // :skull:
                 String reason = String.format("chunk #%d failed per-chunk crc", p.chunkID);
                 if (inbox.maybeReject(reason))
-                    NetworkingService.SERVICE.sendUnchecked(
+                    SERVICE.sendUnchecked(
                             c,
                             new TransferCompletePacket(p.networkedID, false, reason)
                     );
@@ -82,9 +86,9 @@ public class BuiltInPacketHandlers {
     }
 
     private void handleTransferBeginPacket(TransferBeginPacket p, Object c) {
+        TransferInbox inbox = null;
         goAway:
         {
-            TransferInbox inbox = null;
             try {
                 PlayerSession remote = session.getRemote(c);
                 inbox = session.transfers.getInbox(remote.sessionID, p.networkedID);
@@ -121,7 +125,7 @@ public class BuiltInPacketHandlers {
                         inbox
                 );
                 // OK!
-                NetworkingService.SERVICE.sendUnchecked(c, new TransferAckPacket(p.networkedID));
+                SERVICE.sendUnchecked(c, new TransferAckPacket(p.networkedID));
                 return;
             } catch (FSBArgumentException e) {
                 session.logger.warn(
@@ -136,9 +140,13 @@ public class BuiltInPacketHandlers {
             }
         }
         // If we don't have something valid, just echo the same ID back in a rejection.
-        NetworkingService.SERVICE.sendUnchecked(
+        if (inbox != null) SERVICE.sendUnchecked(
                 c,
-                new TransferCompletePacket(p.networkedID, false, "Rejected (see server log for details)")
+                new TransferCompletePacket(p.networkedID, false, "Rejected: " + inbox.getReason())
+        );
+        else SERVICE.sendUnchecked(
+                c,
+                new TransferCompletePacket(p.networkedID, false, "Something went wrong. (See server log for details)")
         );
     }
 
@@ -162,10 +170,21 @@ public class BuiltInPacketHandlers {
                     .whenComplete((ok, ex) -> {
                         if (ex != null) {
                             failToHandle("begin upload request", ex);
+                            SERVICE.sendUnchecked(
+                                    c,
+                                    new S2CUploadResponsePacket(
+                                            p.transferId,
+                                            S2CUploadResponsePacket.Status.REJECT,
+                                            formatError(ex)
+                                    )
+                            );
                         } else handleBeginUploadPacket_2(ok, p, c, remote);
                     });
 
         } catch (RuntimeException | FSBArgumentException e) {
+            SERVICE.sendUnchecked(
+                    c, new S2CUploadResponsePacket(p.transferId, S2CUploadResponsePacket.Status.REJECT, formatError(e))
+            );
             failToHandle("begin upload request (dispatch)", e);
         }
     }
@@ -181,16 +200,27 @@ public class BuiltInPacketHandlers {
                         p.avatarSlot,
                         p.transferId
                 );
+
+                SERVICE.sendUnchecked(
+                        c, new S2CUploadResponsePacket(
+                                p.transferId,
+                                S2CUploadResponsePacket.Status.REJECT,
+                                "Blocked by upload handler"
+                        )
+                );
                 return;
             }
             TransferInbox inbox = session.transfers.newInboxFromMapping(remote.sessionID, p.transferId, p.properties);
-            session.uploads.register(inbox.localID, p, remote);
+            session.uploads.bind(inbox, events());
 
-            NetworkingService.SERVICE.sendUnchecked(
+            SERVICE.sendUnchecked(
                     c,
-                    new S2CUploadResponsePacket(S2CUploadResponsePacket.Status.CONTINUE, "ok")
+                    new S2CUploadResponsePacket(p.transferId, S2CUploadResponsePacket.Status.CONTINUE, "ok")
             );
         } catch (FSBStateException | RuntimeException e) {
+            SERVICE.sendUnchecked(
+                    c, new S2CUploadResponsePacket(p.transferId, S2CUploadResponsePacket.Status.REJECT, formatError(e))
+            );
             failToHandle("begin upload request (stage 2)", e);
         }
     }

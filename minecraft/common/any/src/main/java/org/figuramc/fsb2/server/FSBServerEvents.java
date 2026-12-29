@@ -5,6 +5,7 @@ import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.c2s.C2SBeginUploadPacket;
 import org.figuramc.fsb2.api.packets.transfer.TransferBeginPacket;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
+import org.figuramc.fsb2.api.utils.AsyncEventSystem.AsyncEventBus;
 import org.figuramc.fsb2.api.utils.AsyncEventSystem.AsyncReturnableEventBus;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem;
 import org.figuramc.fsb2.api.utils.ImmediateEventSystem.ReturnableEventBus;
@@ -46,9 +47,34 @@ public class FSBServerEvents {
         }
     }
 
+    public static class UploadResultEvent extends ImmediateEventSystem.Event {
+        public final TransferInbox inbox;
+
+        public UploadResultEvent(TransferInbox inbox) {
+            this.inbox = inbox;
+        }
+    }
+
     public ReturnableEventBus<TransferBegin, ServerSession, Boolean> transferBegin = new ReturnableEventBus<>();
 
+    /**
+     * Invoked before an upload is allowed to start.
+     * Returning `true` allows the upload to proceed.
+     * Returning `false` rejects the upload.
+     */
     public AsyncReturnableEventBus<SimplePacketWrapEvent<C2SBeginUploadPacket>, ServerSession, Boolean> uploadBefore = new AsyncReturnableEventBus<>();
+
+    /**
+     * Invoked after an upload is received, but before it is processed.
+     * Returning `true` allows the upload to proceed.
+     * Returning `false` rejects the upload.
+     */
+    public AsyncReturnableEventBus<UploadResultEvent, ServerSession, Boolean> uploadCheck = new AsyncReturnableEventBus<>();
+
+    /**
+     * Invoked after an upload fails for some reason.
+     */
+    public AsyncEventBus<UploadResultEvent, ServerSession> uploadAfterFailed = new AsyncEventBus<>();
 
 //    public DeferredReturnableEventBus<Event, ServerSession, Boolean> uploadCheck = new DeferredReturnableEventBus<>();
 }

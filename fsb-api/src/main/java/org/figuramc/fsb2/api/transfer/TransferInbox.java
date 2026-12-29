@@ -43,7 +43,6 @@ public class TransferInbox {
     public final int totalSize;
     public final int totalNumberOfChunks;
     public final long overallCRC;
-    private final AtomicInteger retries = new AtomicInteger(0);
 
     /**
      * {@code synchronized} on each object to lock an individual chunk.
@@ -64,6 +63,9 @@ public class TransferInbox {
 
     /* threadsafe required */
     private final BitSet neededChunks;
+
+    /* threadsafe required */
+    private byte[] cachedResult = null;
 
     /**
      * Create a new container for receiving transfers.
@@ -155,25 +157,6 @@ public class TransferInbox {
     }
 
     /**
-     * Reset all the data and start over.
-     * You probably want to do this in case of a checksum failure.
-     * Increments and returns the number of {@link #retries} (ex. 1 after this method is called for the first time).
-     */
-    public int reset() {
-        try (Locking.Resource ignored = Locking.use(lock.writeLock())) {
-            for (int i = 0; i < totalNumberOfChunks; i++) {
-                chunks[i] = null;
-            }
-            // shouldn't be necessary if locking works, but I don't trust myself enough
-            synchronized (neededChunks) {
-                neededChunks.set(0, totalNumberOfChunks);
-            }
-            actualTotalSize.set(0);
-            return retries.incrementAndGet();
-        }
-    }
-
-    /**
      * Join all the chunks into a single byte array. Transfer must be complete at this point.
      *
      * @return the joined data
@@ -182,6 +165,7 @@ public class TransferInbox {
      */
     public byte[] joinToByteArray() throws FSBStateException, FSBInvalidDataException {
         try (Locking.Resource ignored = Locking.use(lock.writeLock())) {
+            if (cachedResult != null) return cachedResult;
             if (!isWhole()) {
                 if (isComplete())
                     throw new FSBStateException(String.format(
@@ -223,6 +207,7 @@ public class TransferInbox {
                         crcSum
                 ));
 
+            cachedResult = result;
             return result;
         }
     }
