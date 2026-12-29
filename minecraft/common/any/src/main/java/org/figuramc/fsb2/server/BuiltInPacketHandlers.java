@@ -10,6 +10,7 @@ import org.figuramc.fsb2.api.packets.s2c.S2CUploadResponsePacket;
 import org.figuramc.fsb2.api.packets.transfer.*;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
 import org.figuramc.fsb2.api.transfer.TransferOutbox;
+import org.figuramc.fsb2.server.uploading.UploadManager;
 
 import static org.figuramc.fsb2.server.FSBServerEvents.wrap;
 import static org.figuramc.fsb2.server.internals.NetworkingService.SERVICE;
@@ -19,10 +20,6 @@ public class BuiltInPacketHandlers {
 
     BuiltInPacketHandlers(ServerSession session) {
         this.session = session;
-    }
-
-    public static String formatError(Throwable e) {
-        return "Error! " + e.getClass().getSimpleName() + " : " + e.getMessage() + "\n(See server log for details)";
     }
 
     private void failToHandle(String description, Throwable e) {
@@ -175,7 +172,7 @@ public class BuiltInPacketHandlers {
                                     new S2CUploadResponsePacket(
                                             p.transferId,
                                             S2CUploadResponsePacket.Status.REJECT,
-                                            formatError(ex)
+                                            ServerUtil.formatError(ex)
                                     )
                             );
                         } else handleBeginUploadPacket_2(ok, p, c, remote);
@@ -183,7 +180,7 @@ public class BuiltInPacketHandlers {
 
         } catch (RuntimeException | FSBArgumentException e) {
             SERVICE.sendUnchecked(
-                    c, new S2CUploadResponsePacket(p.transferId, S2CUploadResponsePacket.Status.REJECT, formatError(e))
+                    c, new S2CUploadResponsePacket(p.transferId, S2CUploadResponsePacket.Status.REJECT, ServerUtil.formatError(e))
             );
             failToHandle("begin upload request (dispatch)", e);
         }
@@ -211,7 +208,7 @@ public class BuiltInPacketHandlers {
                 return;
             }
             TransferInbox inbox = session.transfers.newInboxFromMapping(remote.sessionID, p.transferId, p.properties);
-            session.uploads.bind(inbox, events());
+            UploadManager.setup(inbox, session);
 
             SERVICE.sendUnchecked(
                     c,
@@ -219,7 +216,7 @@ public class BuiltInPacketHandlers {
             );
         } catch (FSBStateException | RuntimeException e) {
             SERVICE.sendUnchecked(
-                    c, new S2CUploadResponsePacket(p.transferId, S2CUploadResponsePacket.Status.REJECT, formatError(e))
+                    c, new S2CUploadResponsePacket(p.transferId, S2CUploadResponsePacket.Status.REJECT, ServerUtil.formatError(e))
             );
             failToHandle("begin upload request (stage 2)", e);
         }

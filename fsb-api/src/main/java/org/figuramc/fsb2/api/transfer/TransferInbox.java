@@ -4,6 +4,7 @@ import org.figuramc.fsb2.api.except.FSBArgumentException;
 import org.figuramc.fsb2.api.except.FSBInvalidDataException;
 import org.figuramc.fsb2.api.except.FSBStateException;
 import org.figuramc.fsb2.api.utils.Locking;
+import org.figuramc.fsb2.api.utils.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,6 +37,11 @@ public class TransferInbox {
     }
 
     public final int localID;
+    /**
+     * (clientID, remoteTransferID)
+     * null on clients
+     */
+    public Pair<Integer, Integer> remoteID = null;
     public @Nullable TransferInboxCallbacks callbacks = null;
 
     public final int totalSize;
@@ -89,6 +95,19 @@ public class TransferInbox {
         for (int i = 0; i < totalNumberOfChunks; i++) this.syncObjects[i] = new Object();
         this.neededChunks = new BitSet(totalNumberOfChunks);
         this.neededChunks.set(0, totalNumberOfChunks);
+    }
+
+    public TransferInbox withRemote(Pair<Integer, Integer> remoteID) {
+        this.remoteID = remoteID;
+        return this;
+    }
+
+    /**
+     * Basically, whichever ID the client has.
+     */
+    public int getNetworkedID() {
+        if (remoteID == null) return localID;
+        return remoteID.b; // (remoteID, remoteTransferID)
     }
 
     /**

@@ -51,7 +51,7 @@ public class TransferRouter {
                     pair,
                     p -> new TransferInbox(
                             nextInboundID, totalSize, totalNumberOfChunks, overallCRC
-                    )
+                    ).withRemote(pair)
             );
         }
     }
@@ -84,6 +84,12 @@ public class TransferRouter {
         Pair<Integer, Integer> pair = new Pair<>(clientID, remoteTransferID);
         try (Locking.Resource ignored = Locking.use(outboundLock.readLock())) {
             return outbound.getOrDefault(pair, null);
+        }
+    }
+
+    public void disposeInbox(TransferInbox inbox) {
+        try (Locking.Resource ignored = Locking.use(inboundLock.writeLock())) {
+            inbound.remove(inbox.remoteID);
         }
     }
 }
