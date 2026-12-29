@@ -43,11 +43,25 @@ public class BuiltInPacketHandlers {
         }
     }
 
+    private FSBServerEvents events() {
+        return session.eventBus;
+    }
+
     private void handleTransferChunkPacket(TransferChunkPacket p, Object c) {
         try {
             PlayerSession remote = session.getRemote(c);
             TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.networkedID);
             if (inbox == null) throw new NullPointerException("No inbox for this session + transaction");
+            if (!p.validate()) {
+                // :skull:
+                String reason = String.format("chunk #%d failed per-chunk crc", p.chunkID);
+                if (inbox.maybeReject(reason))
+                    NetworkingService.SERVICE.sendUnchecked(
+                            c,
+                            new TransferCompletePacket(p.networkedID, false, reason)
+                    );
+                return;
+            }
             inbox.receive(p.chunkID, p.data, false);
         } catch (FSBException | RuntimeException e) {
             failToHandle("transfer chunk", e);
@@ -70,9 +84,10 @@ public class BuiltInPacketHandlers {
     private void handleTransferBeginPacket(TransferBeginPacket p, Object c) {
         goAway:
         {
+            TransferInbox inbox = null;
             try {
                 PlayerSession remote = session.getRemote(c);
-                TransferInbox inbox = session.transfers.getInbox(remote.sessionID, p.networkedID);
+                inbox = session.transfers.getInbox(remote.sessionID, p.networkedID);
                 if (inbox == null) {
                     session.logger.warn(
                             "Failed transfer open attempt (remote {}, {}), nothing to write chunks into",
@@ -80,8 +95,14 @@ public class BuiltInPacketHandlers {
                     );
                     break goAway;
                 }
-                Boolean allowed = events().transferBegin.dispatch(new FSBServerEvents.TransferBegin(p, remote, inbox), session);
-                if (allowed == null) throw EventResultException.noResult("transferBegin", Boolean.class, null, null);
+                Boolean allowed = events().transferBegin.dispatch(
+                        new FSBServerEvents.TransferBegin(p, remote, inbox),
+                        session
+                );
+                if (allowed == null) {
+                    inbox.maybeReject("Event handler threw exception");
+                    throw EventResultException.noResult("transferBegin", Boolean.class, null, null);
+                }
                 if (!allowed) {
                     FSB.LOGGER.info(
                             "Transfer begin rejected by event handler: {} into {} ({})",
@@ -108,18 +129,17 @@ public class BuiltInPacketHandlers {
                         c, p.networkedID
                 );
                 // Fall through to reject
+            } catch (RuntimeException e) {
+                failToHandle("transfer begin", e);
+                if (inbox != null) inbox.maybeReject("exception on open: " + e.getMessage());
+                // Fall through to reject
             }
         }
         // If we don't have something valid, just echo the same ID back in a rejection.
-        if (!NetworkingService.SERVICE.trySend(c, new TransferCompletePacket(p.networkedID, false, "Rejected (see server log for details)")))
-            session.logger.warn(
-                    "transfer rejected and the connection object wasn't valid (was {})",
-                    c.getClass().getName()
-            );
-    }
-
-    private FSBServerEvents events() {
-        return session.eventBus;
+        NetworkingService.SERVICE.sendUnchecked(
+                c,
+                new TransferCompletePacket(p.networkedID, false, "Rejected (see server log for details)")
+        );
     }
 
     private void handleTransferAckPacket(TransferAckPacket p, Object c) {
@@ -161,7 +181,7 @@ public class BuiltInPacketHandlers {
                     c,
                     new S2CUploadResponsePacket(S2CUploadResponsePacket.Status.CONTINUE, "ok")
             );
-        } catch (FSBStateException e) {
+        } catch (FSBStateException | RuntimeException e) {
             failToHandle("begin upload request", e);
         }
     }

@@ -4,6 +4,7 @@ import org.figuramc.fsb2.api.except.FSBInvalidDataException;
 import org.figuramc.fsb2.api.except.PacketDecodingException;
 import org.figuramc.fsb2.api.packets.IFriendlyByteBuf;
 import org.figuramc.fsb2.api.packets.Packets;
+import org.figuramc.fsb2.api.transfer.TransferUtil;
 import org.figuramc.fsb2.api.utils.Identifier;
 
 import static org.figuramc.fsb2.api.packets.Packets.PacketRecord.rec;
@@ -52,6 +53,10 @@ public final class TransferChunkPacket extends SimpleTransferPacket<TransferChun
         buf.writeInt((int) chunkCRC);
         buf.writeVarInt(data.length);
         buf.writeBytes(data);
+    }
+
+    public boolean validate() {
+        return chunkCRC == TransferUtil.crc32(data);
     }
 
     @Override

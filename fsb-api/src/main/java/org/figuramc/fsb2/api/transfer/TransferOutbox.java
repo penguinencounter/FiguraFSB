@@ -9,14 +9,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 
 import java.util.BitSet;
-import java.util.zip.CRC32;
 
 import static org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket.MAX_CHUNK_SIZE;
 
 /**
  * State data for an outbound transfer.
  */
-public final class TransferOutbox {
+public class TransferOutbox {
     public enum State {
         WAITING_TO_START,
         STREAMING,
@@ -86,12 +85,6 @@ public final class TransferOutbox {
         return chunks;
     }
 
-    private static long crc32(byte @NotNull [] data) {
-        CRC32 algo = new CRC32();
-        algo.update(data, 0, data.length);
-        return algo.getValue();
-    }
-
     /**
      * Create an Outbox.
      *
@@ -109,11 +102,11 @@ public final class TransferOutbox {
         if (targetSizePerChunk < 0 || targetSizePerChunk > MAX_CHUNK_SIZE)
             throw new IllegalArgumentException(String.format("Chunks cannot be more than %d in length, or negative", MAX_CHUNK_SIZE));
         this.localID = localID;
-        this.overallCRC = crc32(data);
+        this.overallCRC = TransferUtil.crc32(data);
         this.chunks = splitChunks(data, targetSizePerChunk);
         this.totalNumberOfChunks = chunks.length;
         this.chunkCRC = new long[totalNumberOfChunks];
-        for (int i = 0; i < totalNumberOfChunks; i++) this.chunkCRC[i] = crc32(this.chunks[i]);
+        for (int i = 0; i < totalNumberOfChunks; i++) this.chunkCRC[i] = TransferUtil.crc32(this.chunks[i]);
         this.totalSize = data.length;
         this.wantedChunks = new BitSet();
         this.wantedChunks.set(0, totalNumberOfChunks);
@@ -125,6 +118,14 @@ public final class TransferOutbox {
     public int getNetworkedID() {
         if (remoteID == null) return localID;
         return remoteID.b; // (remoteID, remoteTransferID)
+    }
+
+    public TransferProperties toProperties() {
+        return new TransferProperties(
+                totalSize,
+                totalNumberOfChunks,
+                overallCRC
+        );
     }
 
     public TransferBeginPacket produceHeader() {

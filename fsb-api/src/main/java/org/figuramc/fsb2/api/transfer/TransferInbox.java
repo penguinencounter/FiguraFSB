@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.BitSet;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.zip.CRC32;
@@ -17,7 +18,7 @@ import java.util.zip.CRC32;
 /**
  * State data for an inbound transfer.
  */
-public final class TransferInbox {
+public class TransferInbox {
     public enum State {
         OPEN,
         COMPLETE,
@@ -25,14 +26,14 @@ public final class TransferInbox {
     }
 
     private volatile String reason = null;
-    private volatile State state = State.OPEN;
+    private final AtomicReference<State> state = new AtomicReference<>(State.OPEN);
 
     public @Nullable String getReason() {
         return reason;
     }
 
     public @NotNull State getState() {
-        return state;
+        return state.get();
     }
 
     public final int localID;
@@ -99,7 +100,7 @@ public final class TransferInbox {
      * @throws FSBArgumentException if chunk ID is out of range or negative
      */
     public void receive(int chunkId, byte @NotNull [] data, boolean overwrite) throws FSBArgumentException {
-        if (state != State.OPEN)
+        if (state.get() != State.OPEN)
             return;
         if (chunkId < 0 || chunkId >= totalNumberOfChunks)
             throw new FSBArgumentException(String.format(
@@ -108,7 +109,7 @@ public final class TransferInbox {
                     totalNumberOfChunks
             ));
         try (Locking.Resource ignored = Locking.use(lock.readLock())) {
-            if (state != State.OPEN)
+            if (state.get() != State.OPEN)
                 return;
 
             synchronized (syncObjects[chunkId]) {
@@ -235,17 +236,19 @@ public final class TransferInbox {
         }
     }
 
-    public void maybeReject(String reason) {
-        if (state == State.OPEN) {
-            state = State.FAILURE;
+    public boolean maybeReject(String reason) {
+        if (state.compareAndSet(State.OPEN, State.FAILURE)) {
             this.reason = reason;
+            return true;
         }
+        return false;
     }
 
-    public void maybeComplete(String reason) {
-        if (state == State.OPEN) {
-            state = State.COMPLETE;
+    public boolean maybeComplete(String reason) {
+        if (state.compareAndSet(State.OPEN, State.COMPLETE)) {
             this.reason = reason;
+            return true;
         }
+        return false;
     }
 }
