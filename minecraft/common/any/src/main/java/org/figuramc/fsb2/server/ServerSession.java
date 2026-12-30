@@ -25,7 +25,7 @@ public class ServerSession extends ProtocolSession {
 
     private void prepareServerSessionLogic() {
         // Occasionally broadcast hellos
-        scheduler.enqueue(new Scheduler.IntervalTicker(
+        scheduler.enqueue(new Scheduler.Interval(
                 () -> {
                     Object server = bindRef.get();
                     if (server == null) return; // server is dead anyway

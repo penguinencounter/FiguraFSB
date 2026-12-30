@@ -37,7 +37,7 @@ public class Scheduler {
     }
 
     public void countDown(Runnable action, int numTicks) {
-        enqueue(new CountDownTicker(action, numTicks));
+        enqueue(new Alarm(action, numTicks));
     }
 
     public static Ticker makeOnce(Runnable action) {
@@ -57,14 +57,14 @@ public class Scheduler {
     /**
      * Run an action after a specified number of ticks.
      */
-    public static class CountDownTicker implements Ticker {
+    public static class Alarm implements Ticker {
         protected final Runnable action;
         protected int ticks;
 
         /**
          * Run an action after a specified number of ticks.
          */
-        public CountDownTicker(Runnable action, int ticks) {
+        public Alarm(Runnable action, int ticks) {
             this.action = action;
             this.ticks = ticks;
         }
@@ -78,13 +78,13 @@ public class Scheduler {
         }
     }
 
-    public static class IntervalTicker extends CountDownTicker {
+    public static class Interval extends Alarm {
         protected final int durationBetween;
 
         /**
          * Run an action after a specified number of ticks.
          */
-        public IntervalTicker(Runnable action, int ticks) {
+        public Interval(Runnable action, int ticks) {
             super(action, ticks);
             this.durationBetween = ticks;
         }
@@ -102,14 +102,14 @@ public class Scheduler {
     /**
      * Run an action after at least the specified duration in seconds.
      */
-    public static class RealTimeCountDownTicker implements Ticker {
+    public static class RealTimeAlarm implements Ticker {
         protected final Runnable action;
-        protected final long scheduledCompletion;
+        protected long scheduledCompletion;
 
         /**
          * Run an action after at least the specified duration in seconds.
          */
-        public RealTimeCountDownTicker(Runnable action, double seconds) {
+        public RealTimeAlarm(Runnable action, double seconds) {
             this.action = action;
             scheduledCompletion = System.nanoTime() + (long) (seconds * 1e9);
         }
@@ -123,20 +123,38 @@ public class Scheduler {
         }
     }
 
+    public static class RealTimeInterval extends RealTimeAlarm {
+        protected final double durationBetween;
+
+        /**
+         * Run an action after a specified number of ticks.
+         */
+        public RealTimeInterval(Runnable action, double seconds) {
+            super(action, seconds);
+            this.durationBetween = seconds;
+        }
+
+        @Override
+        public boolean act() {
+            if (System.nanoTime() > scheduledCompletion) {
+                action.run();
+                scheduledCompletion = System.nanoTime() + (long) (durationBetween * 1e9);
+            }
+            return true;
+        }
+    }
+
     /**
      * Run an action after at least the specified duration in seconds.
      */
-    public static class Watchdog implements Ticker {
-        protected final Runnable onTimeout;
-        protected long scheduledCompletion;
+    public static class Watchdog extends RealTimeAlarm {
         protected boolean cancelled = false;
 
         /**
          * Run an action after at least the specified duration in seconds.
          */
         public Watchdog(Runnable onTimeout, double initialDuration) {
-            this.onTimeout = onTimeout;
-            scheduledCompletion = System.nanoTime() + (long) (initialDuration * 1e9);
+            super(onTimeout, initialDuration);
         }
 
         public void kick(double newDuration) {
@@ -152,7 +170,7 @@ public class Scheduler {
         public boolean act() {
             if (cancelled) return false;
             if (System.nanoTime() > scheduledCompletion) {
-                onTimeout.run();
+                action.run();
                 return false;
             }
             return true;
