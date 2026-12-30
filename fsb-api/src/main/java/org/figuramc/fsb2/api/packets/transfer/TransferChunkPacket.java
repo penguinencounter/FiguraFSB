@@ -14,7 +14,8 @@ public final class TransferChunkPacket extends SimpleTransferPacket<TransferChun
             Identifier.fsb("transfer/chunk"),
             TransferChunkPacket::new
     );
-    public static final int MAX_CHUNK_SIZE = 0x10_0000;
+    public static final int MAX_CHUNK_SIZE_S2C = 0x10_0000;
+    public static final int MAX_CHUNK_SIZE_C2S = 32_700;  // server kicks us if we send over 32768 bytes smh
 
     public static final String MAX_CHUNK_ERROR_ENC = "Can't encode chunk of length %d (maximum %d bytes per chunk)";
     public static final String MAX_CHUNK_ERROR_DEC = "Refusing to process transfer chunk with apparently %d length (maximum %d bytes per chunk)";
@@ -32,8 +33,8 @@ public final class TransferChunkPacket extends SimpleTransferPacket<TransferChun
         this.chunkCRC = chunkCRC;
         this.data = data;
         // Max size is 1 MiB
-        if (data.length > MAX_CHUNK_SIZE)
-            throw new FSBInvalidDataException(String.format(MAX_CHUNK_ERROR_ENC, data.length, MAX_CHUNK_SIZE));
+        if (data.length > MAX_CHUNK_SIZE_S2C)
+            throw new FSBInvalidDataException(String.format(MAX_CHUNK_ERROR_ENC, data.length, MAX_CHUNK_SIZE_S2C));
     }
 
     public TransferChunkPacket(IFriendlyByteBuf buf, Object context) {
@@ -41,8 +42,8 @@ public final class TransferChunkPacket extends SimpleTransferPacket<TransferChun
         this.chunkID = buf.readInt();
         this.chunkCRC = buf.readInt() & 0x00000000ffffffffL;
         int length = buf.readVarInt();
-        if (length > MAX_CHUNK_SIZE)
-            throw new PacketDecodingException(String.format(MAX_CHUNK_ERROR_DEC, length, MAX_CHUNK_SIZE));
+        if (length > MAX_CHUNK_SIZE_S2C)
+            throw new PacketDecodingException(String.format(MAX_CHUNK_ERROR_DEC, length, MAX_CHUNK_SIZE_S2C));
         this.data = buf.readNBytes(length);
     }
 

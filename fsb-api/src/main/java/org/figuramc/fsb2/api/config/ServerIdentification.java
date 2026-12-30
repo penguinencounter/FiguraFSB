@@ -125,7 +125,7 @@ public class ServerIdentification implements Encodable {
         sid.maxPingSize = buf.readInt();
         sid.maxPingRate = buf.readInt();
         sid.unpackBitflags(buf.readByte());
-        sid.motd = new String(buf.readByteArray(0x10000), StandardCharsets.UTF_8);
+        sid.motd = new String(buf.readByteArray(0x4000), StandardCharsets.UTF_8);
 
         sid.isPopulated = true;
         return sid;

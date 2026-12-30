@@ -46,7 +46,7 @@ public final class S2CUploadResponsePacket extends SimpleTransferPacket<S2CUploa
     public S2CUploadResponsePacket(IFriendlyByteBuf buf, Object context) {
         super(buf, context);
         this.status = statusDecode.get(buf.readByte());
-        this.message = new String(buf.readByteArray(0x10000), StandardCharsets.UTF_8);
+        this.message = new String(buf.readByteArray(0x4000), StandardCharsets.UTF_8);
     }
 
     @Override
@@ -54,7 +54,7 @@ public final class S2CUploadResponsePacket extends SimpleTransferPacket<S2CUploa
         super.write(buf);
         buf.writeByte(status.ident);
         byte[] bytes = message.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > 0x10000) bytes = "(message text too long, sorry!)".getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > 0x4000) bytes = "(message text too long, sorry!)".getBytes(StandardCharsets.UTF_8);
         buf.writeByteArray(bytes);
     }
 

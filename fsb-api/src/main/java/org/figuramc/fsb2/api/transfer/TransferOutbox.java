@@ -11,7 +11,8 @@ import org.jetbrains.annotations.Range;
 
 import java.util.BitSet;
 
-import static org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket.MAX_CHUNK_SIZE;
+import static org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket.MAX_CHUNK_SIZE_S2C;
+
 
 /**
  * State data for an outbound transfer.
@@ -43,14 +44,14 @@ public class TransferOutbox {
     public TransferOutbox(
             int localID,
             byte @NotNull [] data,
-            @Range(from = 0, to = MAX_CHUNK_SIZE) int targetSizePerChunk
+            @Range(from = 0, to = MAX_CHUNK_SIZE_S2C) int targetSizePerChunk
     ) {
         // (this is a runtime check for the annotated constraint)
         //noinspection ConstantValue
-        if (targetSizePerChunk < 0 || targetSizePerChunk > MAX_CHUNK_SIZE)
+        if (targetSizePerChunk < 0 || targetSizePerChunk > MAX_CHUNK_SIZE_S2C)
             throw new IllegalArgumentException(String.format(
                     "Chunks cannot be more than %d in length, or negative",
-                    MAX_CHUNK_SIZE
+                    MAX_CHUNK_SIZE_S2C
             ));
         this.localID = localID;
         this.overallCRC = TransferUtil.crc32(data);

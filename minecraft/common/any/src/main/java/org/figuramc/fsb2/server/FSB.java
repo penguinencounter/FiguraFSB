@@ -29,6 +29,9 @@ public class FSB {
         // Create the new protocol and such
         ServerSession att = new ServerSession(minecraftServer);
         servers.put(minecraftServer, att);
+        LOGGER.info(
+                "FSB server starting."
+        );
         // Announce the new server to all plugins
         FSBServerLifecycleEvents.onServerCreated.dispatch(
                 new FSBServerLifecycleEvents.ServerCreated(att),
