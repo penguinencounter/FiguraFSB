@@ -157,6 +157,7 @@ public class TransferOutbox {
 
     public synchronized void reject(String reason) {
         if (state == State.COMPLETE) return;
+        if (state == State.REJECTED) return;
         state = State.REJECTED;
         this.reason = reason;
         if (callbacks != null) callbacks.onReject(this, reason);
@@ -164,6 +165,7 @@ public class TransferOutbox {
 
     public synchronized void complete(String reason) {
         if (state == State.REJECTED) return;
+        if (state == State.COMPLETE) return;
         state = State.COMPLETE;
         this.reason = reason;
         if (callbacks != null) callbacks.onComplete(this);
