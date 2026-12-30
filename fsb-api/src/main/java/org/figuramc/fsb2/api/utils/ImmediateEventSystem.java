@@ -32,7 +32,7 @@ public final class ImmediateEventSystem {
 
     @FunctionalInterface
     public interface FSBReturnableEventHandler<T extends Event, C, R> {
-        void act(T event, C context, AtomicReference<R> resultOut);
+        R act(T event, C context, R previousValue);
     }
 
     public static class EventBus<T extends Event, C> {
@@ -78,16 +78,16 @@ public final class ImmediateEventSystem {
         }
 
         public R dispatch(T event, C context) {
-            AtomicReference<R> result = new AtomicReference<>(null);
+            R result = null;
             try (Locking.Resource ignored = Locking.use(lock.readLock())) {
                 for (Collection<FSBReturnableEventHandler<T, C, R>> handlers : handlers.asMap().values()) {
                     for (FSBReturnableEventHandler<T, C, R> handler : handlers) {
-                        handler.act(event, context, result);
-                        if (event.stopped()) return result.get();
+                        result = handler.act(event, context, result);
+                        if (event.stopped()) return result;
                     }
                 }
             }
-            return result.get();
+            return result;
         }
     }
 }

@@ -38,11 +38,11 @@ public class BuiltInEventHandlers {
         return CompletableFuture.completedFuture(previous == null ? result : previous && result);
     }
 
-    private static void allow(
+    private static Boolean allow(
             ImmediateEventSystem.Event event,
             ServerSession session,
-            AtomicReference<Boolean> out
+            Boolean previous
     ) {
-        out.updateAndGet(it -> it == null || it);
+        return previous == null || previous;
     }
 }
