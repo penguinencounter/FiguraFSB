@@ -1,6 +1,7 @@
 package org.figuramc.fsb2.api.utils;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Supplier;
 
 public class Scheduler {
     @FunctionalInterface
@@ -78,22 +79,34 @@ public class Scheduler {
         }
     }
 
-    public static class Interval extends Alarm {
+    public static class Interval implements Ticker {
+        protected final Supplier<Boolean> action;
+        protected int ticks;
         protected final int durationBetween;
 
         /**
          * Run an action after a specified number of ticks.
          */
-        public Interval(Runnable action, int ticks) {
-            super(action, ticks);
+        public Interval(Supplier<Boolean> action, int ticks) {
+            this.action = action;
+            this.ticks = ticks;
             this.durationBetween = ticks;
+        }
+
+        public Interval(Runnable action, int ticks) {
+            this(
+                    () -> {
+                        action.run();
+                        return true;
+                    }, ticks
+            );
         }
 
         @Override
         public boolean act() {
             if (--ticks <= 0) {
-                action.run();
                 ticks = durationBetween;
+                return action.get();
             }
             return true;
         }
@@ -123,22 +136,35 @@ public class Scheduler {
         }
     }
 
-    public static class RealTimeInterval extends RealTimeAlarm {
+    public static class RealTimeInterval implements Ticker {
+        protected final Supplier<Boolean> action;
+        protected long scheduledCompletion;
         protected final double durationBetween;
 
         /**
          * Run an action after a specified number of ticks.
          */
-        public RealTimeInterval(Runnable action, double seconds) {
-            super(action, seconds);
+        public RealTimeInterval(Supplier<Boolean> action, double seconds) {
+            this.action = action;
+            scheduledCompletion = System.nanoTime() + (long) (seconds * 1e9);
             this.durationBetween = seconds;
+        }
+
+        public RealTimeInterval(Runnable action, double seconds) {
+            this(
+                    () -> {
+                        action.run();
+                        return true;
+                    }, seconds
+            );
         }
 
         @Override
         public boolean act() {
             if (System.nanoTime() > scheduledCompletion) {
-                action.run();
+                boolean result = action.get();
                 scheduledCompletion = System.nanoTime() + (long) (durationBetween * 1e9);
+                return result;
             }
             return true;
         }
