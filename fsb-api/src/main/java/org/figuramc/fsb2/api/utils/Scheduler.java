@@ -1,8 +1,8 @@
-package org.figuramc.fsb2.server;
+package org.figuramc.fsb2.api.utils;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-public class ServerScheduler {
+public class Scheduler {
     @FunctionalInterface
     public interface Ticker {
 
@@ -16,7 +16,7 @@ public class ServerScheduler {
 
     private final ConcurrentLinkedQueue<Ticker> targets = new ConcurrentLinkedQueue<>();
 
-    public ServerScheduler() {
+    public Scheduler() {
 
     }
 

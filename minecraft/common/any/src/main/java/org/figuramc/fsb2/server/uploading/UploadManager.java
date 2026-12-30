@@ -8,6 +8,7 @@ import org.figuramc.fsb2.api.packets.Packet;
 import org.figuramc.fsb2.api.packets.s2c.S2CUploadResponsePacket;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
 import org.figuramc.fsb2.api.transfer.TransferInboxCallbacks;
+import org.figuramc.fsb2.api.utils.Scheduler;
 import org.figuramc.fsb2.server.*;
 import org.figuramc.fsb2.server.internals.NetworkingService;
 import org.jetbrains.annotations.Nullable;
@@ -43,7 +44,7 @@ public class UploadManager {
         FSBServerEvents eventBus = session.eventBus;
         TransferRouter transfers = session.transfers;
         // TODO: Configurable timeout?
-        ServerScheduler.Watchdog watchdog = new ServerScheduler.Watchdog(
+        Scheduler.Watchdog watchdog = new Scheduler.Watchdog(
                 () -> inbox.maybeReject("timed out"), 5.0
         );
         session.scheduler.enqueue(watchdog);
@@ -51,12 +52,12 @@ public class UploadManager {
     }
 
     private static class UploadEventHandler implements TransferInboxCallbacks {
-        private final ServerScheduler.Watchdog watchdog;
+        private final Scheduler.Watchdog watchdog;
         private final TransferRouter transfers;
         private final ServerSession session;
         private final FSBServerEvents eventBus;
 
-        public UploadEventHandler(ServerScheduler.Watchdog watchdog,
+        public UploadEventHandler(Scheduler.Watchdog watchdog,
                                   TransferRouter transfers,
                                   ServerSession session,
                                   FSBServerEvents eventBus) {

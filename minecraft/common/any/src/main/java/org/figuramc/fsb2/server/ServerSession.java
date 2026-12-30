@@ -6,11 +6,12 @@ import org.figuramc.fsb2.api.config.ServerIdentification;
 import org.figuramc.fsb2.api.packets.s2c.S2CHelloPacket;
 import org.figuramc.fsb2.api.transfer.TransferInbox;
 import org.figuramc.fsb2.api.transfer.TransferOutbox;
+import org.figuramc.fsb2.api.utils.Scheduler;
 import org.figuramc.fsb2.server.internals.NetworkingService;
 import org.jetbrains.annotations.Nullable;
 
 public class ServerSession extends ProtocolSession {
-    public final ServerScheduler scheduler = new ServerScheduler();
+    public final Scheduler scheduler = new Scheduler();
     public final FSBServerEvents eventBus = new FSBServerEvents(scheduler::once);
     public final TransferRouter transfers = new TransferRouter();
 
@@ -24,7 +25,7 @@ public class ServerSession extends ProtocolSession {
 
     private void prepareServerSessionLogic() {
         // Occasionally broadcast hellos
-        scheduler.enqueue(new ServerScheduler.IntervalTicker(
+        scheduler.enqueue(new Scheduler.IntervalTicker(
                 () -> {
                     Object server = bindRef.get();
                     if (server == null) return; // server is dead anyway
