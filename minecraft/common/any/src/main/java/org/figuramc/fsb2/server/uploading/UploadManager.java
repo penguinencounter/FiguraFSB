@@ -100,6 +100,7 @@ public class UploadManager {
 
         private void exception(TransferInbox it, Throwable e) {
             reject(it, ServerUtil.formatError(e));
+            FSB.LOGGER.warn("Error in upload", e);
         }
 
         @Override

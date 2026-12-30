@@ -63,4 +63,9 @@ public final class TransferChunkPacket extends SimpleTransferPacket<TransferChun
     public Packets.PacketRecord<TransferChunkPacket> identify() {
         return REC;
     }
+
+    @Override
+    public String toString() {
+        return String.format("transfer/chunk{#%d: chunk %d, %d bytes, crc32=%08x}", networkedID, chunkID, data.length, chunkCRC);
+    }
 }

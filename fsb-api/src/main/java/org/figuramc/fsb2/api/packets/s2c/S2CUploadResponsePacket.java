@@ -69,4 +69,9 @@ public final class S2CUploadResponsePacket extends SimpleTransferPacket<S2CUploa
             statusDecode.put(value.ident, value);
         }
     }
+
+    @Override
+    public String toString() {
+        return String.format("s2c/upload_response{%s: %s}", status, message);
+    }
 }

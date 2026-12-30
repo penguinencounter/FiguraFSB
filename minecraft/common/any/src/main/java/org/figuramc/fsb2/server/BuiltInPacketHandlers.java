@@ -63,7 +63,13 @@ public class BuiltInPacketHandlers {
                     );
                 return;
             }
-            inbox.receive(p.chunkID, p.data, false);
+            boolean complete = inbox.receive(p.chunkID, p.data, false);
+            if (complete) {
+                SERVICE.sendUnchecked(
+                        c,
+                        new TransferCompletePacket(p.networkedID, true, "you're winner!")
+                );
+            }
         } catch (FSBException | RuntimeException e) {
             failToHandle("transfer chunk", e);
         }

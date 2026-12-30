@@ -24,4 +24,9 @@ public final class TransferAckPacket extends SimpleTransferPacket<TransferAckPac
     public Packets.PacketRecord<TransferAckPacket> identify() {
         return REC;
     }
+
+    @Override
+    public String toString() {
+        return String.format("transfer/ack{#%d}", networkedID);
+    }
 }

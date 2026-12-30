@@ -111,6 +111,17 @@ the<OptionsExt>().then {
             runConfigs.configureEach {
                 generateRunConfig = false
             }
+            runs.all {
+                System.getProperties().filter { pair ->
+                    val key = pair.key.toString()
+                    when {
+                        key.startsWith("mixin.") -> true
+                        else -> false
+                    }
+                }.forEach { pair ->
+                    this.systemProperties.put(pair.key.toString(), pair.value.toString())
+                }
+            }
         }
     }
 

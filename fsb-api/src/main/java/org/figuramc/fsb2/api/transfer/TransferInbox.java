@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.BitSet;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReadWriteLock;
@@ -27,6 +28,7 @@ public class TransferInbox {
 
     private volatile String reason = null;
     private final AtomicReference<State> state = new AtomicReference<>(State.OPEN);
+    private final AtomicBoolean completionFlag = new AtomicBoolean(false);
 
     public @Nullable String getReason() {
         return reason;
@@ -117,11 +119,12 @@ public class TransferInbox {
      * @param data      chunk data, preferably validated
      * @param overwrite set {@code true} to delete existing chunks. otherwise, data will be silently discarded
      *                  if data for the same chunk ID is already present
+     * @return true if that's the last chunk
      * @throws FSBArgumentException if chunk ID is out of range or negative
      */
-    public void receive(int chunkId, byte @NotNull [] data, boolean overwrite) throws FSBArgumentException {
+    public boolean receive(int chunkId, byte @NotNull [] data, boolean overwrite) throws FSBArgumentException {
         if (state.get() != State.OPEN)
-            return;
+            return false;
         if (chunkId < 0 || chunkId >= totalNumberOfChunks)
             throw new FSBArgumentException(String.format(
                     "chunk ID %d out of range; total # of chunks is %d",
@@ -130,7 +133,7 @@ public class TransferInbox {
             ));
         try (Locking.Resource ignored = Locking.use(lock.readLock())) {
             if (state.get() != State.OPEN)
-                return;
+                return false;
 
             synchronized (syncObjects[chunkId]) {
                 synchronized (neededChunks) {
@@ -139,13 +142,20 @@ public class TransferInbox {
                 byte[] prev = chunks[chunkId];
                 if (prev != null) {
                     if (overwrite) actualTotalSize.addAndGet(-prev.length);
-                    else return;
+                    else return false;
                 }
                 chunks[chunkId] = data;
                 actualTotalSize.addAndGet(data.length);
             }
         }
         if (callbacks != null) callbacks.onChunk(this, chunkId);
+        synchronized (neededChunks) {
+            if (neededChunks.cardinality() == 0 && completionFlag.compareAndSet(false, true)) {
+                maybeComplete("all data received");
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -24,4 +24,9 @@ public final class TransferAbortPacket extends SimpleTransferPacket<TransferAbor
     public Packets.PacketRecord<TransferAbortPacket> identify() {
         return REC;
     }
+
+    @Override
+    public String toString() {
+        return String.format("transfer/abort{#%d}", networkedID);
+    }
 }

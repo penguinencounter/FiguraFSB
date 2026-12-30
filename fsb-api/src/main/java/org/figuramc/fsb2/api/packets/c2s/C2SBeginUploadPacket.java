@@ -48,4 +48,9 @@ public final class C2SBeginUploadPacket implements Packet<C2SBeginUploadPacket> 
     public Packets.PacketRecord<C2SBeginUploadPacket> identify() {
         return REC;
     }
+
+    @Override
+    public String toString() {
+        return String.format("c2s/upload_begin{#%d '%s' %s}", transferId, avatarSlot, properties);
+    }
 }

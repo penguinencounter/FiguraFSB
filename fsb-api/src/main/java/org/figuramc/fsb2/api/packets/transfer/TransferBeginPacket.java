@@ -24,4 +24,9 @@ public final class TransferBeginPacket extends SimpleTransferPacket<TransferBegi
     public Packets.PacketRecord<TransferBeginPacket> identify() {
         return REC;
     }
+
+    @Override
+    public String toString() {
+        return String.format("transfer/begin{#%d}", networkedID);
+    }
 }

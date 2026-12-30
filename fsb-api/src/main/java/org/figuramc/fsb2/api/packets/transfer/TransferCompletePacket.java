@@ -43,4 +43,12 @@ public final class TransferCompletePacket extends SimpleTransferPacket<TransferC
     public Packets.PacketRecord<TransferCompletePacket> identify() {
         return REC;
     }
+
+    @Override
+    public String toString() {
+        if (isSuccess)
+            return String.format("transfer/complete{#%d: SUCCESS: %s}", networkedID, reason);
+        else
+            return String.format("transfer/complete{#%d: REJECTED: %s}", networkedID, reason);
+    }
 }

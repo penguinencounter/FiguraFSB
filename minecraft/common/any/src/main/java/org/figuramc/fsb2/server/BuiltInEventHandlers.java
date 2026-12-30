@@ -2,10 +2,11 @@ package org.figuramc.fsb2.server;
 
 import org.figuramc.fsb2.api.packets.c2s.C2SBeginUploadPacket;
 import org.figuramc.fsb2.api.packets.transfer.TransferChunkPacket;
-import org.figuramc.fsb2.api.utils.ImmediateEventSystem;
+import org.figuramc.fsb2.api.utils.AsyncEventSystem.AsyncFSBReturnableEventHandler;
+import org.figuramc.fsb2.api.utils.ImmediateEventSystem.Event;
+import org.figuramc.fsb2.api.utils.ImmediateEventSystem.FSBReturnableEventHandler;
 
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
 
 public class BuiltInEventHandlers {
     static void init() {
@@ -18,6 +19,7 @@ public class BuiltInEventHandlers {
 
         bus.transferBegin.register(BuiltInEventHandlers::allow, 0);
         bus.uploadBefore.register(BuiltInEventHandlers::validateUploadParameters, 0);
+        bus.uploadCheck.register(wrapSync(BuiltInEventHandlers::allow), 0);
 
         // This object will be retained due to closures being handed to `session`.
         new BuiltInPacketHandlers(session).setup();
@@ -38,8 +40,12 @@ public class BuiltInEventHandlers {
         return CompletableFuture.completedFuture(previous == null ? result : previous && result);
     }
 
+    private static <E extends Event, C, R> AsyncFSBReturnableEventHandler<E, C, R> wrapSync(FSBReturnableEventHandler<E, C, R> sync) {
+        return (e, c, r) -> CompletableFuture.completedFuture(sync.act(e, c, r));
+    }
+
     private static Boolean allow(
-            ImmediateEventSystem.Event event,
+            Event event,
             ServerSession session,
             Boolean previous
     ) {

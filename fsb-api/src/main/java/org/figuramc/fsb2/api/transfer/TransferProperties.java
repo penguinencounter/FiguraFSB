@@ -29,4 +29,9 @@ public class TransferProperties implements Encodable {
         buffer.writeInt(totalNumberOfChunks);
         buffer.writeInt((int) overallCRC);
     }
+
+    @Override
+    public String toString() {
+        return String.format("{size=%d, chunks=%d, crc=%08x}", totalSize, totalNumberOfChunks, overallCRC);
+    }
 }
