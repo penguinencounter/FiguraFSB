@@ -131,7 +131,7 @@ public abstract class ProtocolSession {
                         "This context object is already related to a different player session: %s",
                         resultOfInsert2
                 ));
-            if (resultOfInsert2 != null) {
+            if (resultOfInsert2 == null) {
                 // Create a new reference for this context object.
                 if (remotes.putIfAbsent(sessionID, session) != null)
                     throw new FSBArgumentException(String.format("Context object id already used? %d", sessionID));
