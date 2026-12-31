@@ -9,7 +9,8 @@
     ]
   },
   "mixins": [
-    "figura-fsb.mixins.json"
+    "figura-fsb.mixins.json",
+    "figura-fsb-common.mixins.json"
   ],
   "depends": {
     "minecraft": "${mc.version}"

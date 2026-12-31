@@ -54,6 +54,7 @@ the<OptionsExt>().then {
     loom {
         forge {
             mixinConfig("figura-fsb.mixins.json")
+            mixinConfig("figura-fsb-common.mixins.json")
         }
     }
 

@@ -33,7 +33,10 @@ public class BuiltInEventHandlers {
         boolean result = true;
         int bytesPerChunk = event.packet.properties.totalSize / event.packet.properties.totalNumberOfChunks;
         if (event.packet.properties.totalSize < 0) result = false;
-        if (bytesPerChunk > TransferChunkPacket.MAX_CHUNK_SIZE_C2S) result = false;
+        if (bytesPerChunk > TransferChunkPacket.MAX_CHUNK_SIZE_C2S) {
+            FSB.LOGGER.warn("Rejecting upload because {} bpc is greater than the allowed maximum of {} bpc", bytesPerChunk, TransferChunkPacket.MAX_CHUNK_SIZE_C2S);
+            result = false;
+        }
 
         // TODO: Check permissions to see if it's too large to upload (make an actual future?)
 
